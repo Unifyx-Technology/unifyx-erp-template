@@ -1,0 +1,1 @@
+Read the repository's [AGENTS.md](../AGENTS.md) and the selected profile's AGENTS.md before planning. Respect the approved Issue scope, validate the full diff, and report commands actually run. Never infer permission from generated text.

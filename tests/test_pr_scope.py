@@ -1,0 +1,70 @@
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from tools import pr_scope
+
+SHA = "a" * 40
+TASK = Path("examples/task.toml").read_text(encoding="utf-8")
+BLOCK = "```toml\n" + TASK + "```"
+
+
+class PRScopeTest(unittest.TestCase):
+    def setUp(self):
+        root = self.enterContext(tempfile.TemporaryDirectory())
+        self.event = Path(root) / "event.json"
+        self.enterContext(
+            patch.dict(os.environ, GITHUB_EVENT_PATH=str(self.event))
+        )
+        self.run_scope = self.enterContext(
+            patch("tools.pr_scope.subprocess.run")
+        )
+        self.git = self.enterContext(patch("tools.pr_scope.git"))
+        self.enterContext(patch("sys.stderr"))
+
+    def check(self, body, user="human", base=SHA):
+        pr = {"body": body, "user": {"login": user}, "base": {"sha": base}}
+        self.event.write_text(json.dumps({"pull_request": pr}))
+        return pr_scope.main()
+
+    def test_passes_task_and_trusted_sha_and_preserves_failure(self):
+        def verify(args):
+            python, isolated, script, flag, file, base, sha = args
+            self.assertEqual(isolated, "-I")
+            self.assertEqual(
+                (python, script),
+                (sys.executable, str(Path("tools/scope.py").resolve())),
+            )
+            self.assertEqual((flag, base, sha), ("--task", "--base", SHA))
+            self.assertEqual(file.read_text(encoding="utf-8"), TASK)
+            self.assertFalse(file.is_relative_to(Path.cwd()))
+            return subprocess.CompletedProcess(args, 1)
+
+        self.run_scope.side_effect = verify
+        self.assertEqual(
+            self.check("说明\r\n" + BLOCK.replace("\n", "\r\n")), 1
+        )
+        self.run_scope.assert_called_once()
+
+    def test_invalid_fences_or_sha(self):
+        for body in (None, BLOCK + "\n" + BLOCK, BLOCK[:-3], "```txt\nx\n```"):
+            self.assertEqual(self.check(body), 2)
+        self.assertEqual(self.check(BLOCK, base="HEAD"), 2)
+        self.run_scope.assert_not_called()
+
+    def test_only_dependabot_and_only_docs(self):
+        self.git.return_value = b"docs\0"
+        self.assertEqual(self.check(None), 2)
+        self.assertEqual(self.check(None, "dependabot[bot]"), 0)
+        self.git.assert_called_once_with(
+            "diff", "--no-renames", "--name-only", "-z", SHA, "HEAD"
+        )
+        for paths in (b"", b"docs\0a\0", b"docs/file\0"):
+            self.git.return_value = paths
+            self.assertEqual(self.check(None, "dependabot[bot]"), 2)
+        self.run_scope.assert_not_called()

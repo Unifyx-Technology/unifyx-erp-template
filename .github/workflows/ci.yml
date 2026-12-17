@@ -1,0 +1,47 @@
+name: CI
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: ${{ github.event_name == 'pull_request' && 'PR' || 'Push' }} / ${{ matrix.check }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [lint, build, test]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version-file: .python-version
+      - name: Validate PR scope using the base revision
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          gate=$(mktemp -d "$RUNNER_TEMP/unifyx.XXXXXXXX")
+          mkdir "$gate/tools"
+          touch "$gate/tools/__init__.py"
+          git show "$BASE_SHA:tools/pr_scope.py" > "$gate/tools/pr_scope.py"
+          git show "$BASE_SHA:tools/scope.py" > "$gate/tools/scope.py"
+          PYTHONPATH="$gate" python3 -P -B -m tools.pr_scope
+      - name: Verify tracked docs reference
+        run: |
+          git ls-files --stage -- docs | grep -q '^160000 ' || {
+            echo "::error::Run make setup in a working branch and commit the restored docs gitlink."
+            exit 1
+          }
+          python3 tools/standards.py init
+      - run: make deps
+      - run: make ${{ matrix.check }}

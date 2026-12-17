@@ -1,0 +1,19 @@
+# 以下编号、版本与链接均为示例。复制到仓库外，按已确认的 Issue 和设计填写。
+issue = "#318"
+goal = "运单录入时拒绝空白收货人，保留已输入的其他字段。"
+prd = "Lark PRD v1.2 https://example.invalid/prd/v1.2"
+tdd = "Lark TDD v1.1 https://example.invalid/tdd/v1.1"
+requirements = ["REQ-12 收货人去除首尾空格后不能为空。"]
+acceptance = [
+    "AC-01 仅输入空格时提示收货人必填，保留其他字段且不发请求。",
+    "AC-02 输入有效姓名并提交时只发送一次请求。",
+]
+
+# 用仓库相对路径列出文件或以 / 结尾的目录。仅限本地环境与合成数据。
+allowed_paths = ["src/orders/", "tests/orders/"]
+# 由提交人核验并将实际结果、提交号、未覆盖项写入 PR。范围检查不会运行这些命令。
+checks = ["pnpm run lint", "pnpm run build", "pnpm run test"]
+stop_when = [
+    "需求与设计冲突、权限不足或改动超出以上目录时，暂停并联系负责人。",
+    "需要新增依赖、修改接口契约或无法完成验证时，暂停并报告原因。",
+]

@@ -1,0 +1,74 @@
+"""从 GitHub PR 事件读取任务单并检查合并结果。"""
+
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from tools.scope import git
+
+
+def task_block(body: str) -> str:
+    if not isinstance(body, str):
+        raise ValueError
+    blocks = []
+    fence = None
+    for line in body.splitlines():
+        marker = line.strip()
+        if not marker.startswith("```"):
+            if fence == "```toml":
+                blocks[-1].append(line)
+        elif fence is None:
+            fence = marker
+            if marker == "```toml":
+                blocks.append([])
+        elif marker == "```":
+            fence = None
+        else:
+            raise ValueError
+    if fence or len(blocks) != 1 or not blocks[0]:
+        raise ValueError
+    return "\n".join(blocks[0]) + "\n"
+
+
+def main() -> int:
+    try:
+        event = Path(os.environ["GITHUB_EVENT_PATH"]).read_text(
+            encoding="utf-8"
+        )
+        pr = json.loads(event)["pull_request"]
+        base = pr["base"]["sha"]
+        if not re.fullmatch(r"[a-fA-F0-9]{40}", base):
+            raise ValueError
+        if pr["user"]["login"] == "dependabot[bot]":
+            paths = git(
+                "diff", "--no-renames", "--name-only", "-z", base, "HEAD"
+            )
+            if paths == b"docs\0":
+                print("Dependabot 仅更新 docs，跳过任务单检查")
+                return 0
+        task = task_block(pr["body"])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "task.toml"
+            if path.resolve().is_relative_to(Path.cwd()):
+                raise ValueError
+            path.write_text(task, encoding="utf-8")
+            script = Path(__file__).resolve().with_name("scope.py")
+            cmd = [sys.executable, "-I", str(script), "--task", path]
+            return subprocess.run([*cmd, "--base", base]).returncode
+    except (
+        KeyError,
+        TypeError,
+        ValueError,
+        OSError,
+        subprocess.CalledProcessError,
+    ):
+        print("请检查 PR 基线和正文中唯一的 toml 任务代码块", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

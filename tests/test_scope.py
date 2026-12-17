@@ -1,0 +1,113 @@
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+EXAMPLE = (ROOT / "examples/task.toml").read_text(encoding="utf-8")
+PATHS = '["src/orders/", "tests/orders/"]'
+
+
+class ScopeTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.repo = Path(tmp.name) / "repo"
+        self.repo.mkdir()
+        self.task = Path(tmp.name) / "task.toml"
+        self.env = {
+            k: v for k, v in os.environ.items() if not k.startswith("GIT_")
+        }
+        self.env.update(
+            GIT_CONFIG_NOSYSTEM="1",
+            GIT_CONFIG_GLOBAL=os.devnull,
+            GIT_ALLOW_PROTOCOL="",
+        )
+        self.git("init", "-q")
+        self.git("config", "user.name", "Scope Test")
+        self.git("config", "user.email", "1+test@users.noreply.github.com")
+        (self.repo / "src/orders").mkdir(parents=True)
+        (self.repo / ".gitignore").write_text("ignored\n")
+        for name in ("outside", "src/orders/a", "tracked"):
+            (self.repo / name).write_text("base")
+        self.git("add", ".")
+        self.git("commit", "-qm", "base")
+        self.base = self.git("rev-parse", "HEAD").strip()
+
+    def git(self, *args):
+        return subprocess.check_output(
+            ["git", *args], cwd=self.repo, env=self.env, text=True
+        )
+
+    def check(self, task=EXAMPLE, *, passes=False):
+        self.task.write_text(task, encoding="utf-8")
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-B",
+                ROOT / "tools/scope.py",
+                "--task",
+                self.task,
+                "--base",
+                self.base,
+            ],
+            cwd=self.repo,
+            env=self.env,
+            capture_output=True,
+            text=True,
+        )
+        output = result.stdout + result.stderr
+        self.assertEqual(result.returncode == 0, passes, output)
+        return output
+
+    def test_allowed_and_ignored_without_running_checks(self):
+        for name in ("src/orders/a", "src/orders/b", "ignored"):
+            (self.repo / name).write_text("new")
+        task = EXAMPLE.replace("pnpm run lint", "touch unexpected")
+        self.check(task, passes=True)
+        self.assertFalse((self.repo / "unexpected").exists())
+
+    def test_both_rename_ends_and_each_layer(self):
+        self.git("mv", "outside", "src/orders/b")
+        self.git("commit", "-qm", "rename")
+        self.git("mv", "src/orders/a", "staged")
+        (self.repo / "tracked").write_text("private sample")
+        (self.repo / "src/orders-extra").write_text("private sample")
+        output = self.check()
+        for name in ("outside", "staged", "tracked", "src/orders-extra"):
+            self.assertIn(name, output)
+        self.assertNotIn("private sample", output)
+
+    def test_sensitive_even_in_allowed_directory(self):
+        (self.repo / "src/orders/.env.local").touch()
+        self.assertIn(".env.local", self.check())
+
+    def test_exact_file_and_cancelled_staged_change(self):
+        task = EXAMPLE.replace(PATHS, '["tracked"]')
+        (self.repo / "tracked").write_text("staged")
+        self.git("add", "tracked")
+        (self.repo / "tracked").write_text("base")
+        self.check(task, passes=True)
+        self.assertIn("tracked", self.check())
+        (self.repo / "tracked-extra").touch()
+        self.assertIn("tracked-extra", self.check(task))
+
+    def test_bad_task_and_base(self):
+        for paths in ("[]", '["../"]', '["/"]', '["./"]', '["**"]', '[""]'):
+            with self.subTest(paths=paths):
+                task = EXAMPLE.replace(PATHS, paths)
+                self.assertIn("allowed_paths", self.check(task))
+        self.assertIn("acceptance", self.check(EXAMPLE.replace("AC-", "")))
+        self.assertNotIn("private sample", self.check("oops = private sample"))
+        self.base = "unknown-commit"
+        self.assertIn("base", self.check())
+
+    def test_requires_external_task_and_fixed_baseline(self):
+        saved = self.base
+        self.base = "HEAD"
+        self.assertIn("--base", self.check())
+        self.base = saved
+        self.task = self.repo / "src/orders/spec.toml"
+        self.assertIn("仓库之外", self.check())
