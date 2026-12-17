@@ -1,0 +1,27 @@
+# 合成项目。只读演示用 make map EXAMPLE=1 和
+# make impact EXAMPLE=1 FILE=packages/contracts/order.json
+mode = "project"
+profile = "base"
+owner = "@example/orders"
+register = "DEMO-01"
+
+[[component]]
+path = "apps/console"
+depends_on = ["services/orders"]
+lint = ["make", "lint"]
+build = ["make", "build"]
+test = ["make", "test"]
+
+[[component]]
+path = "services/orders"
+depends_on = ["packages/contracts"]
+lint = ["make", "lint"]
+build = ["make", "build"]
+test = ["make", "test"]
+
+[[component]]
+path = "packages/contracts"
+depends_on = []
+lint = ["make", "lint"]
+build = ["make", "build"]
+test = ["make", "test"]

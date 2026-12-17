@@ -14,7 +14,9 @@ make setup
 make check
 ```
 
-在[项目文档](docs/README.md)中定义首条业务流程及验收条件。在 [unifyx.toml](unifyx.toml) 中启用 `project` 模式，登记负责人及各组件的检查命令。
+在[项目文档](docs/README.md)中定义首条业务流程及验收条件。在 [unifyx.toml](unifyx.toml) 中启用 `project` 模式，登记负责人、组件依赖及检查命令。
+
+运行 `make map EXAMPLE=1` 查看[订单示例的依赖图](docs/architecture.md#组件依赖与变更影响)，用 `make impact EXAMPLE=1 FILE=packages/contracts/order.json` 查询修改契约后需要复查的调用方。
 
 ## Agent 协作
 

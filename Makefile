@@ -4,7 +4,7 @@ RUFF = .venv/bin/ruff
 export PYTHONDONTWRITEBYTECODE := 1
 export PYTHONUTF8 := 1
 
-.PHONY: setup deps check lint build test docs-init docs-latest docs-pinned sync follow-docs scope forms
+.PHONY: setup deps check lint build test docs-init docs-latest docs-pinned sync follow-docs scope forms map impact
 setup: docs-init deps
 	@echo 'Ready. Use make check. Optional: make follow-docs.'
 
@@ -49,3 +49,12 @@ test:
 scope:
 	@test -n "$$TASK" && test -n "$$BASE" || { echo 'make scope TASK=/path/task.toml BASE=<sha>'; exit 2; }
 	$(PY) tools/scope.py --task "$$TASK" --base "$$BASE"
+
+map impact:
+	@set -- $@; \
+	case "$$EXAMPLE" in 1) set -- "$$@" --example ;; ""|0) ;; *) echo 'Use EXAMPLE=1' >&2; exit 2 ;; esac; \
+	if [ "$@" = impact ]; then \
+		if [ -n "$$FILE" ]; then set -- "$$@" "--path=$$FILE"; fi; \
+		if [ -n "$$BASE" ]; then set -- "$$@" "--base=$$BASE"; fi; \
+	fi; \
+	"$(PYTHON)" -B -m tools.impact "$$@"
