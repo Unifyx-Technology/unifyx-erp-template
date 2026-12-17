@@ -1,5 +1,5 @@
 <!-- Adapted from Unifyx docs (Apache-2.0). Edit tools/forms.py and run make forms. -->
-<!-- PR 标题与提交首行格式相同，例如 v1.0.0-rc.2-feat：增加项目检查 -->
+<!-- 每个版本提交一个 PR。分支 1.0.1 的标题示例为 v1.0.1-feat：增加项目检查 -->
 
 ## 变更说明
 
