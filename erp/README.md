@@ -30,7 +30,7 @@
 
 ## 运行与接入
 
-在仓库根目录使用 Python 3.13.3 标准库运行出库契约。
+在仓库根目录使用 Python 3.13 标准库运行出库契约。CI 版本沿用通用模板的 [Python 版本文件](../.python-version)。
 
 ```sh
 python3 -m unittest discover -s erp/tests -v

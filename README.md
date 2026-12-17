@@ -1,6 +1,6 @@
 # Unifyx · ERP 项目模板
 
-继承 [template 基线 4395148](https://github.com/Unifyx-Technology/template/commit/4395148b6aeeb8969545dc78bc02b4b4d1879136)。保留所有通用检查并启用 `erp` 扩展。先读 [ERP 模块设计与验收表](erp/README.md) 和 [ERP 编码代理规则](erp/AGENTS.md)。
+继承 [template 基线 c2c0db0](https://github.com/Unifyx-Technology/template/commit/c2c0db022241fa27b8fa7c15bcf2142d9af33bc3)。保留所有通用检查并启用 `erp` 扩展。先读 [ERP 模块设计与验收表](erp/README.md) 和 [ERP 编码代理规则](erp/AGENTS.md)。
 
 **第一次验收演练**　运行下方的 `make setup` 和 `make check`。两张出库单各需 3 件，同时争用 5 件库存，应仅成功一张，结存 2 件。重复执行不能重复扣减。冲销保留原流水并恢复库存。用 `.venv/bin/python -m unittest discover -s erp/tests -v` 可单独执行 9 项领域契约。默认使用合成数据和内存适配器，项目需另接真实事务与权限测试。
 
