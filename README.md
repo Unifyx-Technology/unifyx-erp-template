@@ -40,9 +40,9 @@ make check
 
 ## 模板开发人员
 
-| 开发者 | 角色 | 主要贡献 |
-| --- | --- | --- |
-| [@Pineapple274](https://github.com/Pineapple274) | 项目负责人、开发者 | 设计模板架构、制定工程与协作规范、负责评审与发布 |
-| [OpenAI Codex (@codex)](https://github.com/codex) | AI 协作开发者 | 实现工程工具、Agent 工作流程、持续集成和回归测试 |
+| 开发者 |
+| --- |
+| [@Pineapple274](https://github.com/Pineapple274) |
+| [OpenAI Codex (@codex)](https://github.com/codex) |
 
 [协作署名](CONTRIBUTING.md#协作开发者) · [安全报告](SECURITY.md) · [Apache-2.0](LICENSE)
