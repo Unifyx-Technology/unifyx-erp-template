@@ -147,6 +147,9 @@ class RepositoryTest(unittest.TestCase):
         self.paths = {*ENTRIES, "docs/unifyx-docs"}
         Path("docs/unifyx-docs").mkdir(parents=True)
         write_files(ENTRIES)
+        Path(".agents/skills/unifyx-brief/SKILL.md").write_text(
+            "---\nname: unifyx-brief\ndescription: Summarise\n---\nRead."
+        )
         Path("unifyx.toml").write_text('mode="template"\nprofile="base"\n')
 
     def build(self):
@@ -155,8 +158,20 @@ class RepositoryTest(unittest.TestCase):
         with patch("tools.quality.subprocess.check_output", return_value=data):
             run("build")
 
+    def add_template_entries(self):
+        clients = (
+            ".codex/config.toml",
+            ".codex/agents/unifyx-reviewer.toml",
+            ".codex/environments/environment.toml",
+            ".agents/skills/unifyx-brief/agents/openai.yaml",
+        )
+        self.paths.update(clients)
+        write_files(clients)
+        return clients
+
     def test_template_checks_the_four_roots_and_shared_entrances(self):
         for name in (
+            *self.add_template_entries(),
             "apps/README.md",
             "services/README.md",
             "packages/README.md",
@@ -194,6 +209,14 @@ class RepositoryTest(unittest.TestCase):
             self.build()
         self.assertFalse(marker.exists())
         spec.write_text("spec")
+        settings = Path(".codex/config.toml")
+        settings.parent.mkdir()
+        settings.write_text("[agents]\nmax_concurrent_threads_per_session = 0")
+        self.paths.add(str(settings))
+        with self.assertRaisesRegex(ValueError, "config.toml"):
+            self.build()
+        self.assertFalse(marker.exists())
+        settings.write_text("[agents]\nmax_concurrent_threads_per_session = 2")
         self.build()
         self.assertEqual(marker.read_text(), "one argument")
         root.rename("apps/alias")
@@ -202,6 +225,7 @@ class RepositoryTest(unittest.TestCase):
             self.build()
 
     def test_profile_must_supply_nonempty_contracts(self):
+        self.add_template_entries()
         Path("unifyx.toml").write_text('mode="template"\nprofile="sample"\n')
         for name in (
             "AGENTS.md",

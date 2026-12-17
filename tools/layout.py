@@ -9,6 +9,12 @@ ROOTS = {"apps", "services", "packages", "infra"}
 GUIDES = {"README.md", "AGENTS.md"}
 DOC_TYPES = {".md", ".mmd", ".drawio", ".png", ".jpg", ".jpeg", ".webp", ".pdf"}
 SAMPLE_TYPES = {".md", ".toml", ".json", ".yaml", ".yml"}
+TEMPLATE_ENTRIES = (
+    ".codex/config.toml",
+    ".codex/agents/unifyx-reviewer.toml",
+    ".codex/environments/environment.toml",
+    ".agents/skills/unifyx-brief/agents/openai.yaml",
+)
 ENTRIES = (
     "README.md",
     "CONTRIBUTING.md",
