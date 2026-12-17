@@ -1,6 +1,6 @@
 # 模板可独立运行。加入实际应用前启用 project，并替换示例值。
 mode = "template"
-profile = "base"
+profile = "erp"
 # owner = "@your-org/team"
 # register = "https://your-workspace.larksuite.com/wiki/..."
 #
