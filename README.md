@@ -1,12 +1,25 @@
 # Unifyx ERP 工程模板
 
-面向订单、采购、库存和审批系统。继承 [unifyx-template](https://github.com/Unifyx-Technology/unifyx-template)，增加公司隔离、单据状态、并发写入、冲销和对账规则。
+继承 [unifyx-template](https://github.com/Unifyx-Technology/unifyx-template)，为订单、采购、库存、财务和审批系统提供业务模块、数据迁移和产品测试入口。
 
-[业务设计与验收](erp/README.md) · [出库交付示例](erp/delivery.md) · [ERP 评审清单](erp/CHECKLIST.md) · [版本记录](https://github.com/Unifyx-Technology/unifyx-template-erp/releases)
+[ERP 模块设计](erp/README.md) · [业务验收](erp/CHECKLIST.md) · [冲销示例](erp/delivery.md) · [贡献指南](CONTRIBUTING.md) · [版本记录](https://github.com/Unifyx-Technology/unifyx-template-erp/releases)
+
+## 目录与职责
+
+| 路径 | 维护内容 |
+| --- | --- |
+| [apps/](apps/README.md) | Web、移动、桌面和命令行应用 |
+| [services/](services/README.md) | [ERP 产品组件](services/erp/AGENTS.md)的[业务模块](services/erp/src/modules/README.md)、[迁移](services/erp/migrations/README.md)与[集成测试](services/erp/tests/README.md) |
+| [packages/](packages/README.md) | 共享库、设计系统和接口契约 |
+| [infra/](infra/README.md) | 部署定义、环境编排与运维配置 |
+| [erp/](erp/README.md) | [行业约束](erp/AGENTS.md)与可执行的[出库契约](erp/tests/test_shipment.py) |
+| [docs/](docs/README.md) | [需求](docs/spec.md)、[架构](docs/architecture.md)、[交付](docs/delivery.md)与只读的[公司规范](docs/unifyx-docs) |
+| [AGENTS.md](AGENTS.md) | [客户端入口](docs/agents.md)、[任务单](examples/task.toml)与[提示示例](prompts/README.md) |
+| [tools/](tools/) · [tests/](tests/) | 工程工具及其回归测试 |
 
 ## 快速开始
 
-当前为模板模式。可运行工程检查和内存出库用例，真实事务、权限和恢复流程需接入产品后验证。使用 **Use this template** 创建仓库并克隆。在新仓库根目录准备 Git 2.42+、GNU Make 和 Python 3.13。以首个[版本分支](CONTRIBUTING.md#分支与提交)为例。
+选择 **Use this template** 创建仓库，克隆后在根目录使用 Git 2.42+、GNU Make 和 Python 3.13。以下以新项目的首个版本为例。
 
 ```sh
 make help
@@ -15,28 +28,18 @@ make setup
 make check
 ```
 
-选一张业务单据，定义归属、角色、状态转换和异常恢复方式。在 [unifyx.toml](unifyx.toml) 中启用 `project` 模式，保留 `profile = "erp"`，登记负责人、组件依赖和检查命令。
+当前为模板模式，仅验证工程基座和 ERP 内存契约。从一张业务单据开始，按模块化单体组织服务。保留 `profile = "erp"`，真实事务、权限和恢复流程需接入产品后验证。接入业务前在 [unifyx.toml](unifyx.toml) 启用 `project`，登记组件及检查命令，按[初始化与迁移](CONTRIBUTING.md#初始化与迁移)核对规范指针和分支保护。
 
 ## 指令速查
 
-| 命令 | 用途与影响 |
+| 命令 | 用途 |
 | --- | --- |
-| `make help` 或 `make` | 离线列出全部命令，无需初始化 |
-| `make setup` | 初始化规范与虚拟环境，可能联网并暂存缺失的子模块指针 |
-| `make map EXAMPLE=1` | 查看[订单示例](docs/architecture.md#组件依赖与变更影响)的组件关系 |
-| `make impact EXAMPLE=1 FILE=packages/contracts/order.json` | 查看修改契约时需要复查的调用方 |
-| `make scope TASK=../task.toml BASE=起点SHA` | 替换为任务起点的完整提交号，核对实际改动范围 |
-| `make check` | 初始化后执行 lint、build 和 test，包括已登记的组件命令 |
-
-## 仓库导航
-
-| 任务 | 入口 |
-| --- | --- |
-| 规划与设计 | [需求规格](docs/spec.md) · [架构与验收](docs/architecture.md) · [项目文档](docs/README.md) |
-| 委派 Agent | [仓库指令](AGENTS.md) · [ERP 约束](erp/AGENTS.md) · [任务单](examples/task.toml) · [提示示例](prompts/README.md) |
-| 验证与发布 | [工具](tools/) · [测试](tests/) · [交付记录](docs/delivery.md) · [公司规范子模块](docs/unifyx-docs) |
-
-[出库并发测试](erp/README.md#出库与冲销的影响范围)验证两张各需 3 件的出库单竞争 5 件库存时仅一单成功。冲销后重试同一请求应返回原回执，库存保持 5 件。规范更新见[维护说明](CONTRIBUTING.md#规范更新)。
+| `make help` 或 `make` | 离线查看全部命令及影响 |
+| `make setup` | 初始化规范和虚拟环境，可能联网并暂存补建的规范指针 |
+| `make map EXAMPLE=1` | 查看[订单示例](docs/architecture.md#组件依赖与变更影响)的依赖图 |
+| `make impact EXAMPLE=1 FILE=packages/contracts/order.json` | 查询契约调用方。去掉 `EXAMPLE=1` 查询当前项目 |
+| `make scope TASK=../task.toml BASE=起点SHA` | 按任务单和起点完整提交号检查变更范围 |
+| `make check` | 执行目录检查、lint、build 和 test，包括已登记组件的命令 |
 
 ## 模板开发人员
 

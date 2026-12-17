@@ -1,12 +1,14 @@
-# 模板可独立运行。加入实际应用前启用 project，并替换示例值。
+# 接入首个实际组件时切换至 project，填写负责人和台账标识。
 mode = "template"
 profile = "erp"
-# owner = "@your-org/team"
-# register = "https://your-workspace.larksuite.com/wiki/..."
-#
+# owner = "@org/team"
+# register = "PROJECT-001"
+
+# 组件路径为 apps、services、packages 或 infra 下的一级目录。
+# 命令在组件目录执行，替换为该组件实际支持的检查。
 # [[component]]
-# path = "services/orders"
-# depends_on = []  # 无依赖。依赖另一组件时填写其登记路径，省略表示尚未确认。
+# path = "services/erp"
+# depends_on = []
 # lint = ["make", "lint"]
 # build = ["make", "build"]
 # test = ["make", "test"]

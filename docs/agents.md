@@ -1,12 +1,12 @@
 # Agent 使用指南
 
-在仓库根目录打开项目，先请 Agent 只读梳理项目目标、代码入口、测试和适用的公司规范。也可以指定一个流程，例如「只看 PR 的范围检查，列出依据，不运行命令」。
+[Agent 协作规范](<unifyx-docs/工程规范/Agent 协作.md>)定义各客户端文件的职责与权限。打开项目根目录，先请 Agent 只读梳理项目目标、代码入口、测试和适用的公司规范。也可以指定一个流程，例如「只看 PR 的范围检查，列出依据，不运行命令」。
 
 ## 项目导读
 
 1. **项目现状**。读 [AGENTS.md](../AGENTS.md)、[README](../README.md)、[注册表](../unifyx.toml) 和[项目文档](README.md)。说明目标、`mode`、`profile`、已登记组件和责任人。模板中的示例、占位符不能当成已上线功能。
 2. **一条实际路径**。从用户关注的入口追到实现、测试和一个失败分支。无业务代码时可以用 [CI](../.github/workflows/ci.yml) → [PR 范围检查](../tools/pr_scope.py) → [回归用例](../tests/test_pr_scope.py) 说明模板如何工作。
-3. **适用规则**。读[公司规范](unifyx-docs/公司研发与交付规范.md)中相关章节、适用的[语言规范](unifyx-docs/编码规范)和[贡献指南](../CONTRIBUTING.md)中的命名与交付约定。按根入口补读行业与模块要求。例如 `unifyx-template-erp` 的 `profile = "erp"` 还需核对 `erp/` 的三份文档。
+3. **适用规则**。读[公司规范](unifyx-docs/公司研发与交付规范.md)中相关章节、适用的[语言规范](unifyx-docs/编码规范)和[贡献指南](../CONTRIBUTING.md)中的命名与交付约定。按 `profile` 和目标组件路径补读局部要求。
 4. **验证与缺口**。对照 [Makefile](../Makefile)、注册表和 CI，列出定向检查、全量检查及预期结果。每个结论附相对路径，未登记、无法读取或尚未验证的内容单列。导读到此结束。
 
 ## 从导读到开发
@@ -42,11 +42,4 @@
 
 **加载异常**。核对工作目录、客户端选用的 Agent、同名个人配置和组织策略。Gemini CLI 可用 `/memory reload` 和 `/skills reload` 刷新。公司规范缺失时报告缺口，由维护人按贡献指南初始化子模块。客户端不支持技能时，直接指定本页的导读步骤。
 
-仓库指令不能授予访问权限。新增工具、模型、技能或扩展数据范围前，按[工具与数据权限登记表](unifyx-docs/文档模板/工具与数据权限登记表.md)核对授权。个人配置和凭据留在受信环境中。
-
-## 官方参考
-
-- Anthropic [项目指令与路径规则](https://code.claude.com/docs/en/memory)、[技能](https://code.claude.com/docs/en/skills)、[子代理](https://code.claude.com/docs/en/sub-agents)
-- OpenAI [AGENTS.md](https://developers.openai.com/codex/guides/agents-md/)、[技能](https://developers.openai.com/codex/skills/)
-- Google [GEMINI.md](https://geminicli.com/docs/cli/gemini-md/)、[技能](https://geminicli.com/docs/cli/skills/)
-- Microsoft [VS Code 自定义指令](https://code.visualstudio.com/docs/agent-customization/custom-instructions)、[不同 Agent 的技能目录](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference)
+新增工具、模型、技能或扩展数据范围前，按[工具与数据权限登记表](unifyx-docs/文档模板/工具与数据权限登记表.md)核对授权。个人配置和凭据留在受信环境中。

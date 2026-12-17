@@ -10,7 +10,7 @@ from pathlib import Path
 
 from tools.impact import diagram
 from tools.impact import impact
-from tools.quality import validate
+from tools.quality import registry
 
 
 def component(path, **fields):
@@ -35,15 +35,14 @@ def project(*items):
 
 class ImpactTest(unittest.TestCase):
     def test_checks_dependency_types_membership_and_duplicates(self):
-        for deps in ("lib", [1], [[]], ["missing"], ["app"], ["lib", "lib"]):
-            config = project(
-                component("app", depends_on=deps), component("lib")
-            )
+        app, lib = "apps/web", "packages/lib"
+        for deps in (lib, [1], [[]], ["missing"], [app], [lib, lib]):
+            config = project(component(app, depends_on=deps), component(lib))
             with (
                 self.subTest(deps=deps),
                 self.assertRaisesRegex(ValueError, "depends_on"),
             ):
-                validate(config, set())
+                registry(config)
 
     def query(self, *args):
         env = os.environ.copy()
@@ -94,14 +93,16 @@ class ImpactTest(unittest.TestCase):
 
     def test_cycle_terminates_and_direct_hits_are_not_duplicated(self):
         config = project(
-            component("x", depends_on=["y"]),
-            component("y", depends_on=["z"]),
-            component("z", depends_on=["x"]),
-            component("outside", depends_on=[]),
+            component("apps/x", depends_on=["services/y"]),
+            component("services/y", depends_on=["packages/z"]),
+            component("packages/z", depends_on=["apps/x"]),
+            component("infra/outside", depends_on=[]),
         )
-        report = impact(validate(config, set()), {"x", "z/test", "x/file"})
-        self.assertEqual(report["direct"], ["x", "z"])
-        self.assertEqual(report["dependents"], ["y"])
+        report = impact(
+            registry(config), {"apps/x", "packages/z/test", "apps/x/file"}
+        )
+        self.assertEqual(report["direct"], ["apps/x", "packages/z"])
+        self.assertEqual(report["dependents"], ["services/y"])
         self.assertFalse(report["full_review"])
 
     def test_omitted_edges_empty_registries_and_shared_files_force_review(self):
@@ -139,11 +140,11 @@ class ImpactTest(unittest.TestCase):
             root = Path(tmp)
             (root / "unifyx.toml").write_text(
                 'mode="project"\nprofile="base"\nowner="team"\nregister="demo"\n'
-                '[[component]]\npath="app"\ndepends_on=[]\n'
+                '[[component]]\npath="apps/web"\ndepends_on=[]\n'
                 'lint=["touch","ran"]\nbuild=["touch","ran"]\ntest=["touch","ran"]\n',
                 encoding="utf-8",
             )
-            (root / "app").mkdir()
+            (root / "apps/web").mkdir(parents=True)
             result = subprocess.run(
                 [
                     sys.executable,
@@ -152,7 +153,7 @@ class ImpactTest(unittest.TestCase):
                     "tools.impact",
                     "impact",
                     "--path",
-                    "app/new.py",
+                    "apps/web/new.py",
                     "--path",
                     "shared",
                 ],
@@ -164,7 +165,7 @@ class ImpactTest(unittest.TestCase):
                 timeout=10,
             )
             report = json.loads(result.stdout)
-            self.assertEqual(report["direct"], ["app"])
+            self.assertEqual(report["direct"], ["apps/web"])
             self.assertEqual(report["unmapped"], ["shared"])
-            self.assertFalse((root / "app/ran").exists())
+            self.assertFalse((root / "apps/web/ran").exists())
             self.assertFalse((root / "ran").exists())
