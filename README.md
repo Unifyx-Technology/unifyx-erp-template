@@ -6,10 +6,10 @@
 
 ## 快速开始
 
-使用 **Use this template** 创建仓库并克隆到本地。需要 Git 2.42+、GNU Make 和 Python 3.13。
+使用 **Use this template** 创建仓库并克隆到本地。需要 Git 2.42+、GNU Make 和 Python 3.13。以下以新项目的首个版本 `1.0.0` 为例，每个[版本分支](CONTRIBUTING.md#分支与提交)对应一个 PR。
 
 ```sh
-git switch -c chore/adopt-template
+git switch -c 1.0.0
 make setup
 make check
 ```

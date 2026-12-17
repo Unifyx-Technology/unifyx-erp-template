@@ -6,7 +6,13 @@ while read -r src sha dst old; do
       echo "主干必须通过 PR 合入。" >&2
       exit 1 ;;
     refs/heads/*)
-      [ "$src" = "(delete)" ] || python3 -IB docs/unifyx-docs/tools/naming.py branch "${dst#refs/heads/}" ;;
+      [ "$src" = "(delete)" ] && continue
+      branch=${dst#refs/heads/}
+      if base=$(git rev-parse --verify --quiet "refs/remotes/$1/main"); then
+        python3 -IB docs/unifyx-docs/tools/naming.py range "$base" "$sha" --branch "$branch"
+      else
+        python3 -IB docs/unifyx-docs/tools/naming.py branch "$branch"
+      fi ;;
     refs/tags/*)
       [ "$src" = "$dst" ] || { echo "只允许推送同名的本地标签。" >&2; exit 1; }
       python3 -IB docs/unifyx-docs/tools/naming.py tag-ref "${dst#refs/tags/}" ;;
