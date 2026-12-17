@@ -20,8 +20,20 @@ PROJECT = dict(
 
 class QualityTest(unittest.TestCase):
     def test_template_rejects_business_files_and_secrets(self):
-        self.assertEqual([], validate(CONFIG, {"docs", "AGENTS.md"}))
-        for path in ("services/orders/api.ts", "tests/.env", "erp/model.py"):
+        self.assertEqual(
+            [],
+            validate(
+                CONFIG, {"docs/unifyx-docs", "docs/README.md", "AGENTS.md"}
+            ),
+        )
+        for path in (
+            "services/orders/api.ts",
+            "tests/.env",
+            "erp/model.py",
+            "docs/.env",
+            "docs/unifyx-docs/README.md",
+            "docs",
+        ):
             with self.subTest(path=path), self.assertRaises(ValueError):
                 validate(CONFIG, {path})
 
@@ -42,7 +54,7 @@ class QualityTest(unittest.TestCase):
 
     def test_extensions_must_include_incremental_contracts(self):
         with self.assertRaisesRegex(ValueError, "Profile contract"):
-            validate(dict(CONFIG, profile="erp"), {"docs"})
+            validate(dict(CONFIG, profile="erp"), {"docs/README.md"})
         config = dict(CONFIG, profile="sample")
         files = {"sample/README.md", "sample/AGENTS.md", "sample/CHECKLIST.md"}
         with self.assertRaisesRegex(ValueError, "Missing contract tests"):

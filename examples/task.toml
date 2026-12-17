@@ -10,9 +10,9 @@ acceptance = [
 ]
 
 # 用仓库相对路径列出文件或以 / 结尾的目录。仅限本地环境与合成数据。
-allowed_paths = ["src/orders/", "tests/orders/"]
+allowed_paths = ["services/orders/src/", "services/orders/tests/"]
 # 由提交人核验并将实际结果、提交号、未覆盖项写入 PR。范围检查不会运行这些命令。
-checks = ["pnpm run lint", "pnpm run build", "pnpm run test"]
+checks = ["make -C services/orders lint", "make -C services/orders build", "make -C services/orders test"]
 stop_when = [
     "需求与设计冲突、权限不足或改动超出以上目录时，暂停并联系负责人。",
     "需要新增依赖、修改接口契约或无法完成验证时，暂停并报告原因。",

@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = (ROOT / "examples/task.toml").read_text(encoding="utf-8")
-PATHS = '["src/orders/", "tests/orders/"]'
+PATHS = '["services/orders/src/", "services/orders/tests/"]'
 
 
 class ScopeTest(unittest.TestCase):
@@ -28,9 +28,9 @@ class ScopeTest(unittest.TestCase):
         self.git("init", "-q")
         self.git("config", "user.name", "Scope Test")
         self.git("config", "user.email", "1+test@users.noreply.github.com")
-        (self.repo / "src/orders").mkdir(parents=True)
+        (self.repo / "services/orders/src").mkdir(parents=True)
         (self.repo / ".gitignore").write_text("ignored\n")
-        for name in ("outside", "src/orders/a", "tracked"):
+        for name in ("outside", "services/orders/src/a", "tracked"):
             (self.repo / name).write_text("base")
         self.git("add", ".")
         self.git("commit", "-qm", "base")
@@ -63,25 +63,36 @@ class ScopeTest(unittest.TestCase):
         return output
 
     def test_allowed_and_ignored_without_running_checks(self):
-        for name in ("src/orders/a", "src/orders/b", "ignored"):
+        for name in (
+            "services/orders/src/a",
+            "services/orders/src/b",
+            "ignored",
+        ):
             (self.repo / name).write_text("new")
-        task = EXAMPLE.replace("pnpm run lint", "touch unexpected")
+        task = EXAMPLE.replace(
+            "make -C services/orders lint", "touch unexpected"
+        )
         self.check(task, passes=True)
         self.assertFalse((self.repo / "unexpected").exists())
 
     def test_both_rename_ends_and_each_layer(self):
-        self.git("mv", "outside", "src/orders/b")
+        self.git("mv", "outside", "services/orders/src/b")
         self.git("commit", "-qm", "rename")
-        self.git("mv", "src/orders/a", "staged")
+        self.git("mv", "services/orders/src/a", "staged")
         (self.repo / "tracked").write_text("private sample")
-        (self.repo / "src/orders-extra").write_text("private sample")
+        (self.repo / "services/orders/src-extra").write_text("private sample")
         output = self.check()
-        for name in ("outside", "staged", "tracked", "src/orders-extra"):
+        for name in (
+            "outside",
+            "staged",
+            "tracked",
+            "services/orders/src-extra",
+        ):
             self.assertIn(name, output)
         self.assertNotIn("private sample", output)
 
     def test_sensitive_even_in_allowed_directory(self):
-        (self.repo / "src/orders/.env.local").touch()
+        (self.repo / "services/orders/src/.env.local").touch()
         self.assertIn(".env.local", self.check())
 
     def test_exact_file_and_cancelled_staged_change(self):
@@ -109,5 +120,5 @@ class ScopeTest(unittest.TestCase):
         self.base = "HEAD"
         self.assertIn("--base", self.check())
         self.base = saved
-        self.task = self.repo / "src/orders/spec.toml"
+        self.task = self.repo / "services/orders/src/spec.toml"
         self.assertIn("仓库之外", self.check())

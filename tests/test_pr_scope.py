@@ -58,13 +58,34 @@ class PRScopeTest(unittest.TestCase):
         self.run_scope.assert_not_called()
 
     def test_only_dependabot_and_only_docs(self):
-        self.git.return_value = b"docs\0"
+        prefix = f":160000 160000 {SHA} {'b' * 40} M".encode()
+        update = prefix + b"\0docs/unifyx-docs\0"
+        self.git.return_value = update
         self.assertEqual(self.check(None), 2)
         self.assertEqual(self.check(None, "dependabot[bot]"), 0)
         self.git.assert_called_once_with(
-            "diff", "--no-renames", "--name-only", "-z", SHA, "HEAD"
+            "diff",
+            "--raw",
+            "--no-abbrev",
+            "--no-renames",
+            "--no-ext-diff",
+            "--ignore-submodules=none",
+            "-z",
+            SHA,
+            "HEAD",
+            "--",
         )
-        for paths in (b"", b"docs\0a\0", b"docs/file\0"):
-            self.git.return_value = paths
-            self.assertEqual(self.check(None, "dependabot[bot]"), 2)
+        for diff in (
+            b"",
+            prefix + b"\0docs\0",
+            prefix + b"\0docs/README.md\0",
+            prefix + b"\0docs/unifyx-docs/file\0",
+            update + prefix + b"\0docs/extra\0",
+            update.replace(b"160000", b"100644"),
+            update.replace(b"160000", b"120000", 1),
+            update.replace(b" M", b" D"),
+        ):
+            with self.subTest(diff=diff):
+                self.git.return_value = diff
+                self.assertEqual(self.check(None, "dependabot[bot]"), 2)
         self.run_scope.assert_not_called()

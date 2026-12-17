@@ -1,6 +1,6 @@
 # Unifyx 代码协作入口
 
-先读本文件、[项目注册表](unifyx.toml)和具体任务。按需查[公司规范](docs/公司研发与交付规范.md)、[架构约定](guide/architecture.md)和[交付流程](CONTRIBUTING.md)。若 profile 不是 `base`，再读同名目录的 `AGENTS.md`、`README.md`、`CHECKLIST.md`。更具体的规则只能收紧公司要求。
+先读本文件、[项目注册表](unifyx.toml)和具体任务。按需查[公司规范](docs/unifyx-docs/公司研发与交付规范.md)、[架构约定](docs/architecture.md)和[交付流程](CONTRIBUTING.md)。若 profile 不是 `base`，再读同名目录的 `AGENTS.md`、`README.md`、`CHECKLIST.md`。更具体的规则只能收紧公司要求。
 
 ## 执行顺序
 
@@ -15,7 +15,7 @@
 
 | 场景 | 路径和命令 |
 | --- | --- |
-| 规范与表单 | `docs/` 只读。`tools/forms.py` 从公司模板生成两类 Issue 与 PR。更新用 `make forms`，复核并提交生成差异 |
+| 规范与表单 | 项目文档写在 `docs/`。其中的 `docs/unifyx-docs/` 是只读子模块。`tools/forms.py` 从公司模板生成两类 Issue 与 PR。更新用 `make forms`，复核并提交生成差异 |
 | 范围 | `make scope TASK=../task.toml BASE=起点SHA`。任务单不授予实际访问权限 |
 | 定向测试 | `.venv/bin/python -m unittest discover -s tests -p test_scope.py -v` |
 | 全量 | `make lint`、`make build`、`make test` 或 `make check`。实际组件由 `unifyx.toml` 决定 |

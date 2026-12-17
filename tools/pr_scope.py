@@ -44,11 +44,23 @@ def main() -> int:
         if not re.fullmatch(r"[a-fA-F0-9]{40}", base):
             raise ValueError
         if pr["user"]["login"] == "dependabot[bot]":
-            paths = git(
-                "diff", "--no-renames", "--name-only", "-z", base, "HEAD"
+            diff = git(
+                "diff",
+                "--raw",
+                "--no-abbrev",
+                "--no-renames",
+                "--no-ext-diff",
+                "--ignore-submodules=none",
+                "-z",
+                base,
+                "HEAD",
+                "--",
             )
-            if paths == b"docs\0":
-                print("Dependabot 仅更新 docs，跳过任务单检查")
+            if re.fullmatch(
+                rb":160000 160000 [0-9a-f]{40} [0-9a-f]{40} M\0docs/unifyx-docs\0",
+                diff,
+            ):
+                print("Dependabot 仅更新 docs/unifyx-docs 指针，跳过任务单检查")
                 return 0
         task = task_block(pr["body"])
         with tempfile.TemporaryDirectory() as tmp:
