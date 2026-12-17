@@ -1,3 +1,3 @@
 @AGENTS.md
 
-以根目录和当前模块的 AGENTS.md 为准，按其指引读取项目配置、授权边界与验收条件。
+用 `/unifyx-start` 只读了解项目。需要复核时，向 `unifyx-reviewer` 提供脱敏任务、差异和验证记录。见[使用指南](docs/agents.md)。

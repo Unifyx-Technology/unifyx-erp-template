@@ -1,6 +1,7 @@
 """Initialize, preview, or restore the docs submodule from the project root."""
 
 import argparse
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -153,7 +154,22 @@ def sync(action: str) -> None:
             raise RuntimeError("Run python3 tools/standards.py init first.")
         # GitHub template generation can omit the gitlink. Stage only that
         # entry, keeping .gitmodules and the rest of the index untouched.
-        pin = git("ls-remote", "--exit-code", URL, "refs/heads/main").split()[0]
+        # An independent template copy may lack the gitlink while the
+        # corresponding standards are still a release candidate.
+        pin = git(
+            "config",
+            "-f",
+            ".gitmodules",
+            "--get-all",
+            "submodule.docs.bootstrap",
+            optional=True,
+        )
+        if not pin:
+            pin = git(
+                "ls-remote", "--exit-code", URL, "refs/heads/main"
+            ).split()[0]
+        if not re.fullmatch("[0-9a-f]{40}", pin) or pin == "0" * 40:
+            raise RuntimeError("Invalid submodule.docs.bootstrap SHA.")
         git("update-index", "--add", "--cacheinfo", f"160000,{pin},{DOCS}")
         print(
             f"Restored {DOCS} at {pin}. Review and commit the staged gitlink."
@@ -164,10 +180,7 @@ def sync(action: str) -> None:
             raise RuntimeError("Check whether the docs submodule is active.")
     old = git("rev-parse", "HEAD", cwd=DOCS)
     target = pin
-    if action == "latest":
-        git("fetch", "--no-tags", "origin", f"refs/heads/main:{MAIN}", cwd=DOCS)
-        target = git("rev-parse", MAIN, cwd=DOCS)
-    elif old != pin and not git(
+    if old != pin and not git(
         "rev-parse",
         "--verify",
         "-q",
@@ -176,6 +189,14 @@ def sync(action: str) -> None:
         optional=True,
     ):
         git("fetch", "--no-tags", "origin", pin, cwd=DOCS)
+    if action == "latest":
+        git("fetch", "--no-tags", "origin", f"refs/heads/main:{MAIN}", cwd=DOCS)
+        if git("rev-list", "-1", f"{MAIN}..{pin}", cwd=DOCS):
+            print(
+                "Standards main does not yet include the pin. Keeping the pin."
+            )
+        else:
+            target = git("rev-parse", MAIN, cwd=DOCS)
     if old != target:
         git("checkout", "--detach", "--no-overwrite-ignore", target, cwd=DOCS)
     current = git("rev-parse", "HEAD", cwd=DOCS)
