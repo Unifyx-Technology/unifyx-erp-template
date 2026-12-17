@@ -1,6 +1,6 @@
 # Unifyx ERP 工程模板
 
-面向订单、采购、库存和审批系统。继承[通用工程模板](https://github.com/Unifyx-Technology/unifyx-template/commit/33aa51b80ce94bb658982cba919e57fcbcf507c6)的开发流程与质量检查，补充多公司隔离、单据状态、并发写入、冲销和对账规则。
+面向订单、采购、库存和审批系统。继承[通用工程模板](https://github.com/Unifyx-Technology/unifyx-template/commit/9190aab6177608632ac0873e5b862d2235743261)的开发流程与质量检查，补充多公司隔离、单据状态、并发写入、冲销和对账规则。
 
 [业务设计与验收](erp/README.md) · [Agent 指南](docs/agents.md) · [ERP 评审清单](erp/CHECKLIST.md) · [版本记录](https://github.com/Unifyx-Technology/unifyx-template-erp/releases)
 

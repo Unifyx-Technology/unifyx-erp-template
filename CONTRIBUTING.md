@@ -27,7 +27,7 @@
 ## 合并权限
 
 - 所有人在短分支开发，`main`、`master` 禁止直接提交和推送。保持分支最新，解决所有评审讨论，确认 `PR / lint`、`PR / build`、`PR / test` 全部通过。
-- 默认要求至少一名有写权限的非作者批准最新变更。仅限三个公开基础库，仓库管理员可在 PR 中自行合入，并在 PR 留存依据。管理员同样必须通过检查。敏感权限、工作流和发布规则变更建议独立复核。
+- 仅仓库负责人可通过 PR 合入主干。合并前核对需求、完整差异和验证结果。负责人变更时同步更新仓库的分支规则。
 - 使用合并提交保留祖先。GitHub 默认取 PR 标题作为合并标题。新建的业务仓库须单独配置保护规则，模板不会复制 GitHub 权限。
 
 命名校验复用 [公司规范检查器](docs/unifyx-docs/tools/naming.py)。CI 在 lint 中检查新提交、分支、PR 标题或标签。运行 `make follow-docs` 后，本机也会在提交和推送前检查。首次克隆的工作区仍需单独启用钩子。
@@ -57,7 +57,7 @@ git status --short
 | 操作 | 结果 |
 | --- | --- |
 | `make docs-init` | 初始化或检出父仓库索引锁定的子模块版本 |
-| `make docs-latest` | 更新到包含锁定提交的 `unifyx-docs/main`，主线尚未合入候选版本时保留锁定版本，不自动暂存、提交或推送 |
+| `make docs-latest` | 更新到包含锁定提交的 `unifyx-docs/main`，无法快进时保留锁定版本，不自动暂存、提交或推送 |
 | `make sync` | 快进当前有跟踪关系的分支，再取最新规范。首次推送前可只运行上一条 |
 | `make follow-docs` | 可选。审阅 `.githooks/` 后启用本库 `git sync`、自动刷新、提交和推送前检查。存在其他钩子配置时先停下核对 |
 | `make docs-pinned` | 回到当前索引的指针。如果已经暂存了新指针，先核对暂存差异 |
@@ -81,4 +81,4 @@ git merge-base HEAD FETCH_HEAD
 
 ## 协作开发者
 
-[Unifyx Technology](https://github.com/Unifyx-Technology) 维护项目。OpenAI Codex 参与工程设计、实现、文档和测试。AI 协作通过提交尾注与 PR 记录，评审、合并和发布由具备权限的人员负责。
+[Unifyx Technology](https://github.com/Unifyx-Technology) 维护项目。OpenAI Codex 参与工程设计、实现、文档和测试。AI 协作通过提交尾注与 PR 记录，仓库负责人核验交付结果并合入主干。
