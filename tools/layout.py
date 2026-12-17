@@ -1,0 +1,82 @@
+"""Shared layout rules for templates and the projects created from them."""
+
+import os
+from pathlib import Path
+
+from tools.standards import DOCS
+
+ROOTS = {"apps", "services", "packages", "infra"}
+GUIDES = {"README.md", "AGENTS.md"}
+DOC_TYPES = {".md", ".mmd", ".drawio", ".png", ".jpg", ".jpeg", ".webp", ".pdf"}
+SAMPLE_TYPES = {".md", ".toml", ".json", ".yaml", ".yml"}
+ENTRIES = (
+    "README.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "LICENSE",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "GEMINI.md",
+    ".agents/skills/unifyx-brief/SKILL.md",
+    ".claude/skills/unifyx-start/SKILL.md",
+    ".claude/agents/unifyx-reviewer.md",
+    ".claude/rules/quality.md",
+    ".github/copilot-instructions.md",
+    ".github/workflows/ci.yml",
+    ".gitmodules",
+    ".python-version",
+    "requirements-dev.txt",
+    "Makefile",
+    "unifyx.toml",
+    "tools/quality.py",
+    "tools/standards.py",
+    "tests/test_layout.py",
+    "examples/task.toml",
+    "examples/impact.toml",
+    "prompts/README.md",
+    "docs/README.md",
+    "docs/agents.md",
+    "docs/spec.md",
+    "docs/architecture.md",
+    "docs/delivery.md",
+    *(f"{root}/README.md" for root in sorted(ROOTS)),
+)
+
+
+def check_entry(name: str, paths: set[str]) -> None:
+    path = Path(name)
+    if (
+        name not in paths
+        or path.resolve() != path.absolute()
+        or not path.is_file()
+        or not path.read_text(encoding="utf-8").strip()
+    ):
+        raise ValueError(f"Expected a non-empty, regular file: {name}")
+
+
+def check_entries(paths: set[str]) -> None:
+    for name in ENTRIES:
+        check_entry(name, paths)
+    if str(DOCS) not in paths or not DOCS.is_dir() or DOCS.is_symlink():
+        raise ValueError(f"Run make docs-init to initialize {DOCS}")
+
+
+def check_reserved(path: Path, profile: str) -> None:
+    """Keep guides, sample data and profile tests out of application code."""
+    first = path.parts[0]
+    if first == "docs":
+        allowed = DOC_TYPES
+    elif first == "examples":
+        allowed = SAMPLE_TYPES
+    elif first == profile and profile != "base":
+        allowed = {".md"}
+        if path.parts[1:2] == ("tests",):
+            allowed = allowed | {".py"}
+    else:
+        allowed = {".md"}
+    if (
+        path.suffix not in allowed
+        or path.resolve() != path.absolute()
+        or os.access(path, os.X_OK)
+    ):
+        raise ValueError(f"Invalid file in reserved directory: {path}")

@@ -1,12 +1,24 @@
 # Unifyx 工程模板
 
-为 Web、移动端、服务、数据处理和 AI 应用提供统一的仓库结构、Agent 协作流程和交付检查。业务技术栈由项目决定。
+公司项目的通用仓库结构。应用、服务、共享包和基础设施共用一套 Agent 指令、组件登记和持续集成流程。组件内部沿用语言与框架惯例。
 
-[项目文档](docs/README.md) · [Agent 指南](docs/agents.md) · [贡献指南](CONTRIBUTING.md) · [版本记录](https://github.com/Unifyx-Technology/unifyx-template/releases)
+[项目文档](docs/README.md) · [架构与接入](docs/architecture.md) · [Agent 指南](docs/agents.md) · [贡献指南](CONTRIBUTING.md) · [版本记录](https://github.com/Unifyx-Technology/unifyx-template/releases)
+
+## 目录与职责
+
+| 路径 | 维护内容 |
+| --- | --- |
+| [apps/](apps/README.md) | Web、移动、桌面和命令行应用 |
+| [services/](services/README.md) | 后端、异步任务、数据处理与模型服务 |
+| [packages/](packages/README.md) | 共享库、设计系统和接口契约 |
+| [infra/](infra/README.md) | 部署定义、环境编排与运维配置 |
+| [docs/](docs/README.md) | [需求](docs/spec.md)、[架构](docs/architecture.md)、[交付](docs/delivery.md)与只读的[公司规范](docs/unifyx-docs) |
+| [AGENTS.md](AGENTS.md) | [客户端入口](docs/agents.md)、[任务单](examples/task.toml)与[提示示例](prompts/README.md) |
+| [tools/](tools/) · [tests/](tests/) | 工程工具及其回归测试 |
 
 ## 快速开始
 
-当前为模板模式。可运行工程检查和组件依赖示例，尚未登记业务应用。使用 **Use this template** 创建仓库并克隆。在新仓库根目录准备 Git 2.42+、GNU Make 和 Python 3.13。以首个[版本分支](CONTRIBUTING.md#分支与提交)为例。
+选择 **Use this template** 创建仓库，克隆后在根目录使用 Git 2.42+、GNU Make 和 Python 3.13。以下以新项目的首个版本为例。
 
 ```sh
 make help
@@ -15,28 +27,18 @@ make setup
 make check
 ```
 
-选一条用户流程，写明输入、预期结果和失败时的行为。在 [unifyx.toml](unifyx.toml) 中启用 `project` 模式，登记负责人、组件依赖和检查命令。
+当前为模板模式，仅验证工程基座和示例。从一个可交付组件开始，无需同时实现四类组件。接入业务前在 [unifyx.toml](unifyx.toml) 启用 `project`，登记组件及检查命令，按[初始化与迁移](CONTRIBUTING.md#初始化与迁移)核对规范指针和分支保护。
 
 ## 指令速查
 
-| 命令 | 用途与影响 |
+| 命令 | 用途 |
 | --- | --- |
-| `make help` 或 `make` | 离线列出全部命令，无需初始化 |
-| `make setup` | 初始化规范与虚拟环境，可能联网并暂存缺失的子模块指针 |
-| `make map EXAMPLE=1` | 查看[订单示例](docs/architecture.md#组件依赖与变更影响)的组件关系 |
-| `make impact EXAMPLE=1 FILE=packages/contracts/order.json` | 查看修改契约时需要复查的调用方 |
-| `make scope TASK=../task.toml BASE=起点SHA` | 替换为任务起点的完整提交号，核对实际改动范围 |
-| `make check` | 初始化后执行 lint、build 和 test，包括已登记的组件命令 |
-
-## 仓库导航
-
-| 任务 | 入口 |
-| --- | --- |
-| 规划与设计 | [需求规格](docs/spec.md) · [架构与验收](docs/architecture.md) · [项目文档](docs/README.md) |
-| 委派 Agent | [仓库指令](AGENTS.md) · [任务单](examples/task.toml) · [提示示例](prompts/README.md) |
-| 验证与发布 | [工具](tools/) · [测试](tests/) · [交付记录](docs/delivery.md) · [公司规范子模块](docs/unifyx-docs) |
-
-首次导读只查阅代码和规范。Claude Code 可运行 `/unifyx-start`，Codex 可使用 `$unifyx-brief`。规范更新见[维护说明](CONTRIBUTING.md#规范更新)。
+| `make help` 或 `make` | 离线查看全部命令及影响 |
+| `make setup` | 初始化规范和虚拟环境，可能联网并暂存补建的规范指针 |
+| `make map EXAMPLE=1` | 查看[订单示例](docs/architecture.md#组件依赖与变更影响)的依赖图 |
+| `make impact EXAMPLE=1 FILE=packages/contracts/order.json` | 查询契约调用方。去掉 `EXAMPLE=1` 查询当前项目 |
+| `make scope TASK=../task.toml BASE=起点SHA` | 按任务单和起点完整提交号检查变更范围 |
+| `make check` | 执行目录检查、lint、build 和 test，包括已登记组件的命令 |
 
 ## 模板开发人员
 
