@@ -9,6 +9,11 @@ import tomllib
 from pathlib import Path
 from pathlib import PurePosixPath
 
+from tools.layout import GUIDES
+from tools.layout import ROOTS
+from tools.layout import check_entries
+from tools.layout import check_entry
+from tools.layout import check_reserved
 from tools.scope import sensitive
 from tools.standards import DOCS
 
@@ -43,7 +48,7 @@ def registry(config: dict) -> list[dict]:
     if (
         not isinstance(profile, str)
         or not re.fullmatch("[a-z][a-z0-9-]*", profile)
-        or profile in SCAFFOLD
+        or profile in SCAFFOLD | ROOTS
     ):
         raise ValueError("Invalid profile directory")
     components = config.get("component", [])
@@ -64,18 +69,16 @@ def registry(config: dict) -> list[dict]:
             raise ValueError("Missing component path")
         name = PurePosixPath(root)
         if (
-            name.is_absolute()
-            or not name.parts
+            len(name.parts) != 2
+            or name.parts[0] not in ROOTS
+            or name.name in GUIDES
+            or not name.name.strip()
             or str(name) != root
             or ".." in name.parts
             or "\\" in root
             or not root.isprintable()
             or sensitive(root)
-            or name.parts[0] in SCAFFOLD
-            or (profile != "base" and name.parts[0] == profile)
-            or any(
-                name.is_relative_to(r) or r.is_relative_to(name) for r in roots
-            )
+            or name in roots
         ):
             raise ValueError(f"Invalid or overlapping component path: {root}")
         roots.add(name)
@@ -104,29 +107,37 @@ def registry(config: dict) -> list[dict]:
 def validate(config: dict, paths: set[str]) -> list[dict]:
     """A template check alone must never turn an unregistered app green."""
     components = registry(config)
-    roots = {PurePosixPath(item["path"]) for item in components}
-    allowed = SCAFFOLD.copy()
+    roots = {item["path"] for item in components}
+    populated = set()
+    reserved = {"docs", "examples", "prompts", ".agents", ".claude"}
     profile = config["profile"]
     if profile != "base":
-        for file in ("AGENTS.md", "README.md", "CHECKLIST.md"):
-            if f"{profile}/{file}" not in paths:
-                raise ValueError(f"Profile contract missing: {profile}/{file}")
-        if not any(
-            re.fullmatch(rf"{profile}/tests/test_[^/]+\.py", p) for p in paths
-        ):
+        required = {
+            f"{profile}/{p}" for p in ("AGENTS.md", "README.md", "CHECKLIST.md")
+        }
+        if missing := required - paths:
+            raise ValueError(f"Profile contract missing: {sorted(missing)}")
+        tests = {
+            p
+            for p in paths
+            if re.fullmatch(rf"{profile}/tests/test_[^/]+\.py", p)
+        }
+        if not tests:
             raise ValueError(f"Missing contract tests for {profile}")
-        allowed.add(profile)
+        for name in sorted(required | tests):
+            check_entry(name, paths)
+        reserved.add(profile)
     for path in sorted(paths):
         if sensitive(path):
             raise ValueError(f"Restricted path: {path!r}")
         if path == str(DOCS.parent) or path.startswith(f"{DOCS}/"):
             raise ValueError(f"Expected a single submodule at {DOCS}: {path!r}")
+        if path == str(DOCS):
+            continue
         first = path.split("/", 1)[0]
         if first == "prompts" and (
             not re.fullmatch(r"prompts/(?:[\w-]+/)*[\w-][\w -]*\.md", path)
             or sensitive(path.removesuffix(".md"))
-            or Path(path).is_symlink()
-            or os.access(path, os.X_OK)
         ):
             raise ValueError(f"Expected plain Markdown in prompts: {path!r}")
         if first in {".agents", ".claude"} and not re.fullmatch(
@@ -135,10 +146,19 @@ def validate(config: dict, paths: set[str]) -> list[dict]:
             path,
         ):
             raise ValueError(f"Unexpected agent configuration: {path!r}")
-        if first in allowed or ("/" not in path and path.endswith(".md")):
+        file = Path(path)
+        if first in reserved or (first in ROOTS and file.name in GUIDES):
+            check_reserved(file, profile)
             continue
-        if not any(PurePosixPath(path).is_relative_to(root) for root in roots):
+        if first in SCAFFOLD or ("/" not in path and path.endswith(".md")):
+            continue
+        root = "/".join(file.parts[:2])
+        if root not in roots or len(file.parts) < 3:
             raise ValueError(f"{path!r} has no component in unifyx.toml")
+        if file.is_file() and not file.is_symlink():
+            populated.add(root)
+    if missing := roots - populated:
+        raise ValueError(f"No implementation files in {sorted(missing)}")
     return components
 
 
@@ -147,6 +167,7 @@ def run(step: str) -> None:
         ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"]
     )
     paths = {os.fsdecode(p) for p in data.split(b"\0") if p}
+    check_entries(paths)
     with Path("unifyx.toml").open("rb") as stream:
         config = tomllib.load(stream)
     components = validate(config, paths)
@@ -179,7 +200,7 @@ def run(step: str) -> None:
             )
     for component in components:
         root = Path(component["path"])
-        if not root.resolve().is_relative_to(Path.cwd()) or not root.is_dir():
+        if root.resolve() != root.absolute() or not root.is_dir():
             raise ValueError(f"Invalid component directory: {root}")
         print(f"{step}: {root}", flush=True)
         subprocess.run(component[step], cwd=root, check=True, timeout=600)

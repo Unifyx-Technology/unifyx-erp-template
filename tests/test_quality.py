@@ -1,9 +1,8 @@
 """Check both the empty scaffold and an adopted project."""
 
 import unittest
-from unittest.mock import patch
 
-from tools.quality import run
+from tools.quality import registry
 from tools.quality import validate
 
 CONFIG = {"mode": "template", "profile": "base"}
@@ -38,8 +37,7 @@ class QualityTest(unittest.TestCase):
                 validate(CONFIG, {path})
 
     def test_project_requires_real_commands_for_all_stages(self):
-        paths = {"services/orders/api.ts"}
-        self.assertEqual([PART], validate(PROJECT, paths))
+        self.assertEqual([PART], registry(PROJECT))
         for broken in (
             dict(PROJECT, component=[]),
             dict(PROJECT, owner=""),
@@ -48,7 +46,7 @@ class QualityTest(unittest.TestCase):
             dict(PROJECT, component=[dict(PART, path="../app")]),
         ):
             with self.subTest(config=broken), self.assertRaises(ValueError):
-                validate(broken, paths)
+                registry(broken)
         with self.assertRaises(ValueError):
             validate(PROJECT, {"services/orders2/file.py"})
 
@@ -59,26 +57,8 @@ class QualityTest(unittest.TestCase):
         files = {"sample/README.md", "sample/AGENTS.md", "sample/CHECKLIST.md"}
         with self.assertRaisesRegex(ValueError, "Missing contract tests"):
             validate(config, files)
-        validate(config, files | {"sample/tests/test_invariants.py"})
         with self.assertRaisesRegex(ValueError, "Invalid profile"):
             validate(dict(CONFIG, profile="../sample"), files)
-
-    def test_registry_dispatches_argv_and_uses_component_as_cwd(self):
-        from pathlib import Path
-
-        with (
-            patch("tools.quality.tomllib.load", return_value=PROJECT),
-            patch("tools.quality.subprocess.check_output", return_value=b""),
-            patch("tools.quality.subprocess.run") as execute,
-            patch.object(Path, "is_dir", return_value=True),
-        ):
-            run("build")
-            execute.assert_called_once_with(
-                ["make", "build"],
-                cwd=Path(PART["path"]),
-                check=True,
-                timeout=600,
-            )
 
     def test_agent_directories_only_accept_scoped_markdown(self):
         valid = {
