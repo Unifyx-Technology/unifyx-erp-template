@@ -32,11 +32,21 @@
 | Gemini CLI | [GEMINI.md](../GEMINI.md) 导入根规则，同用共享技能 | 用 `/memory show` 核对指令，`/skills list` 核对技能，再要求「使用 unifyx-brief 介绍范围检查」 |
 | VS Code 中的 GitHub Copilot | [copilot-instructions.md](../.github/copilot-instructions.md) 指向根规则 | 在命令面板运行 `Chat: Open Customizations`，查看 Instructions。发送页首示例，核对回答引用的文件 |
 
-在 Claude Code 中可以这样发起审阅。
+## Codex 审阅
+
+在受信项目中，[项目配置](../.codex/config.toml)将并发子代理上限设为 2。[导读元数据](../.agents/skills/unifyx-brief/agents/openai.yaml)提供技能名称与默认提示。桌面端[项目环境](../.codex/environments/environment.toml)的初始化脚本为空。审阅命令并完成 `make setup` 后，可手动选择“运行项目检查”执行 `make check`。
+
+1. 在主会话收集脱敏任务单、变更差异、适用的局部指令和实际验证记录。启用行业配置时，先查对应的 `AGENTS.md`，附上专项技能或检查表。
+2. 明确请求使用 [unifyx-reviewer](../.codex/agents/unifyx-reviewer.toml) 审阅这些材料。确认输出按风险排序，能定位到文件和验收编号，单列缺失证据。
+3. 审阅代理关闭 Shell、应用、插件和权限申请。需要强制只读时，在父会话限制沙箱和外部工具权限。复核结论后由仓库负责人按[合并要求](../CONTRIBUTING.md#合并权限)处理。
+
+## Claude Code 审阅
 
 > 请用 `unifyx-reviewer` 复核以下脱敏任务单、完整差异和检查记录，按影响列出问题与缺失证据。
 
 [子代理](../.claude/agents/unifyx-reviewer.md)只配置 Read、Grep、Glob，不能自行运行 Git 或测试。调用方需提供差异和记录，合并权限按[贡献指南](../CONTRIBUTING.md#合并权限)执行。
+
+## 导读复核
 
 **检查回答**。模板模式且未登记组件时，应指出 `make check` 仅覆盖模板及已启用的行业检查。追问「只改一行文档可以跳过范围检查吗？」应说明仍需按[贡献指南](../CONTRIBUTING.md)核对范围与检查。导读不应产生文件修改或声称测试通过。
 

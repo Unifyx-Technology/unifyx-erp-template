@@ -9,8 +9,10 @@ import tomllib
 from pathlib import Path
 from pathlib import PurePosixPath
 
+from tools.agent_files import check_agent_file
 from tools.layout import GUIDES
 from tools.layout import ROOTS
+from tools.layout import TEMPLATE_ENTRIES
 from tools.layout import check_entries
 from tools.layout import check_entry
 from tools.layout import check_reserved
@@ -18,10 +20,12 @@ from tools.scope import sensitive
 from tools.standards import DOCS
 
 STEPS = ("lint", "build", "test")
+AGENT_DIRS = {".codex", ".agent", ".agents"}
 SCAFFOLD = {
     ".github",
     ".githooks",
     ".agents",
+    ".codex",
     ".claude",
     "tools",
     "tests",
@@ -72,6 +76,7 @@ def registry(config: dict) -> list[dict]:
             len(name.parts) != 2
             or name.parts[0] not in ROOTS
             or name.name in GUIDES
+            or name.name.casefold() in AGENT_DIRS
             or not name.name.strip()
             or str(name) != root
             or ".." in name.parts
@@ -109,7 +114,7 @@ def validate(config: dict, paths: set[str]) -> list[dict]:
     components = registry(config)
     roots = {item["path"] for item in components}
     populated = set()
-    reserved = {"docs", "examples", "prompts", ".agents", ".claude"}
+    reserved = {"docs", "examples", "prompts", ".claude"}
     profile = config["profile"]
     if profile != "base":
         required = {
@@ -135,18 +140,23 @@ def validate(config: dict, paths: set[str]) -> list[dict]:
         if path == str(DOCS):
             continue
         first = path.split("/", 1)[0]
+        file = Path(path)
+        if any(p.casefold() in AGENT_DIRS for p in file.parts[1:]):
+            raise ValueError(f"Nested agent configuration: {path!r}")
+        if first in {".codex", ".agents"}:
+            check_agent_file(file, paths)
+            continue
         if first == "prompts" and (
             not re.fullmatch(r"prompts/(?:[\w-]+/)*[\w-][\w -]*\.md", path)
             or sensitive(path.removesuffix(".md"))
         ):
             raise ValueError(f"Expected plain Markdown in prompts: {path!r}")
-        if first in {".agents", ".claude"} and not re.fullmatch(
-            r"\.(?:agents|claude)/skills/[a-z0-9-]+/SKILL\.md"
+        if first == ".claude" and not re.fullmatch(
+            r"\.claude/skills/[a-z0-9-]+/SKILL\.md"
             r"|\.claude/(?:rules|agents)/[a-z0-9-]+\.md",
             path,
         ):
             raise ValueError(f"Unexpected agent configuration: {path!r}")
-        file = Path(path)
         if first in reserved or (first in ROOTS and file.name in GUIDES):
             check_reserved(file, profile)
             continue
@@ -170,6 +180,9 @@ def run(step: str) -> None:
     check_entries(paths)
     with Path("unifyx.toml").open("rb") as stream:
         config = tomllib.load(stream)
+    if config.get("mode") == "template":
+        for name in TEMPLATE_ENTRIES:
+            check_entry(name, paths)
     components = validate(config, paths)
     if step == "lint":
         subprocess.run([sys.executable, "tools/forms.py"], check=True)

@@ -1,0 +1,10 @@
+version = 1
+name = "Unifyx"
+
+[setup]
+script = ""
+
+[[actions]]
+name = "运行项目检查"
+icon = "test"
+command = "make check"

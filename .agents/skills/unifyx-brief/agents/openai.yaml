@@ -1,0 +1,4 @@
+interface:
+  display_name: "Unifyx 项目导读"
+  short_description: "只读追踪一条项目路径，核对适用规范、验证入口与证据缺口"
+  default_prompt: "使用 $unifyx-brief 介绍当前仓库的目标、组件和一条可验证路径，附上依据并列出未知项。"

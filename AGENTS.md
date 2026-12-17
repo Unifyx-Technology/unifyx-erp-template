@@ -9,6 +9,7 @@
 | 了解项目 | 按[导读步骤](docs/agents.md#项目导读)只读追踪一条路径，列出证据和未知项。导读期间不初始化环境 |
 | 确认业务目标 | [需求规格](docs/spec.md) → [架构与接入](docs/architecture.md) → [交付记录](docs/delivery.md) |
 | 修改业务 | 在 `apps/`、`services/`、`packages/` 或 `infra/` 下查找登记组件，核对[仓库结构](docs/unifyx-docs/工程规范/仓库结构.md)与[语言规范](docs/unifyx-docs/编码规范) |
+| 审阅变更 | 按[材料审阅流程](docs/agents.md#codex-审阅)提供脱敏差异和证据。启用行业约束时一并提供专项清单。共享技能和客户端配置变更需单独核对执行权限 |
 | 调整工程工具 | [Makefile](Makefile)、[工具](tools/)、[回归用例](tests/)与 [CI](.github/workflows/ci.yml)。工作流、执行权限、依赖和检查器变更单列审查 |
 | 查公司规则 | 只读子模块中的[研发与交付规范](docs/unifyx-docs/公司研发与交付规范.md)与 [Agent 协作](<docs/unifyx-docs/工程规范/Agent 协作.md>)。项目资料写入上层 `docs/` |
 
