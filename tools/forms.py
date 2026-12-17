@@ -5,12 +5,20 @@ import re
 import tomllib
 from pathlib import Path
 
-SOURCES = Path("docs/文档模板")
+if __package__:
+    from .standards import DOCS
+    from .standards import check_layout
+else:
+    from standards import DOCS
+    from standards import check_layout
+
+SOURCES = DOCS / "文档模板"
 TARGET = Path(".github")
 NOTICE = "<!-- Adapted from Unifyx docs (Apache-2.0). Edit tools/forms.py and run make forms. -->"
 
 
 def render() -> dict[Path, str]:
+    check_layout()
     forms = {}
     with Path("unifyx.toml").open("rb") as stream:
         profile = tomllib.load(stream)["profile"]
@@ -37,14 +45,12 @@ def render() -> dict[Path, str]:
     pr = (SOURCES / "Pull Request.md").read_text(encoding="utf-8").rstrip()
     forms[TARGET / "pull_request_template.md"] = (
         f"{NOTICE}\n{pr}\n\n"
-        "## 合入前核对\n\n"
-        "- [ ] 关联 Issue、REQ / AC 与适用的 Lark 版本，说明影响和发布顺序。\n"
-        "- [ ] 已检查完整差异、AI 修改范围、实际结果和未覆盖风险。\n"
-        "- [ ] 跨仓兼容、数据迁移、恢复与对账已核对，或附不适用原因。\n"
-        "- [ ] 合并人核验最新 PR 三项检查和非作者批准后再合入。\n\n"
         "## 任务边界\n\n"
-        "把已核对的任务单粘贴为唯一的 toml 代码块，格式见 examples/task.toml。"
-        "不得粘贴凭据、客户原始数据或敏感链接。\n" + extra
+        "请粘贴核对后的脱敏任务单，使用唯一的 `toml` 代码块。"
+        "字段见 `examples/task.toml`。\n\n"
+        "- [ ] 已核对授权范围、完整差异和实际验证结果。\n"
+        "- [ ] 仓库负责人合并前须确认分支已同步主线、必需检查通过且讨论已解决。\n"
+        + extra
     )
     return forms
 

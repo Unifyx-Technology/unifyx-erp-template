@@ -1,4 +1,5 @@
 [submodule "docs"]
-	path = docs
-	url = https://github.com/Unifyx-Technology/docs.git
+	path = docs/unifyx-docs
+	url = https://github.com/Unifyx-Technology/unifyx-docs.git
 	branch = main
+	bootstrap = afbeae4c951122cd7e4371c79977564e55be774c

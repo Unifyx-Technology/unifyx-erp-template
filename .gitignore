@@ -26,3 +26,8 @@ target/
 *.sqlite*
 secrets/
 backups/
+
+# 本地 Agent 设置
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md

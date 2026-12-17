@@ -1,40 +1,28 @@
 <!-- Adapted from Unifyx docs (Apache-2.0). Edit tools/forms.py and run make forms. -->
-<!-- 复制到目标仓库的 .github/pull_request_template.md。 -->
+<!-- PR 标题与提交首行格式相同，例如 v1.0.0-rc.2-feat：增加项目检查 -->
 
 ## 变更说明
 
-<!-- 说明改了什么以及为什么改。 -->
+<!-- 说明原因、改动前后的行为和影响范围。涉及兼容性时写明迁移、发布顺序和回退方法。 -->
 
 ## 关联 Issue
 
-<!-- 如有关联，填写 #编号或 Issue 链接。合并至默认分支时需自动关闭同仓库 Issue，可填 Closes #123。 -->
+<!-- 填写 Issue 编号及对应的需求、验收编号。合入默认分支时需要自动关闭同库 Issue，可写 Closes #123。 -->
 
 ## 验证方式与结果
 
-<!-- 列出实际执行的命令或手动验证步骤、各项结果及未覆盖项。适用时附流水线或测试记录链接。 -->
+<!-- 按验收编号写明提交号、实际运行的命令或步骤、结果及证据。未验证项注明原因和风险。 -->
 
 ## 审阅补充（适用时）
 
-<!-- 可附截图、录屏或需要审阅者留意的内容。AI 实质参与实现时，简述使用环节和涉及范围。 -->
-
-<!-- 模板参考
-https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/creating-a-pull-request-template-for-your-repository
-https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue
-https://github.com/github/docs/blob/main/.github/PULL_REQUEST_TEMPLATE.md
-https://github.com/kubernetes/kubernetes/blob/master/.github/PULL_REQUEST_TEMPLATE.md
-https://github.com/facebook/react/blob/main/.github/PULL_REQUEST_TEMPLATE.md
--->
-
-## 合入前核对
-
-- [ ] 关联 Issue、REQ / AC 与适用的 Lark 版本，说明影响和发布顺序。
-- [ ] 已检查完整差异、AI 修改范围、实际结果和未覆盖风险。
-- [ ] 跨仓兼容、数据迁移、恢复与对账已核对，或附不适用原因。
-- [ ] 合并人核验最新 PR 三项检查和非作者批准后再合入。
+<!-- 指出需要重点检查的差异。AI 参与时，说明其修改范围和人工核对结果。 -->
 
 ## 任务边界
 
-把已核对的任务单粘贴为唯一的 toml 代码块，格式见 examples/task.toml。不得粘贴凭据、客户原始数据或敏感链接。
+请粘贴核对后的脱敏任务单，使用唯一的 `toml` 代码块。字段见 `examples/task.toml`。
+
+- [ ] 已核对授权范围、完整差异和实际验证结果。
+- [ ] 仓库负责人合并前须确认分支已同步主线、必需检查通过且讨论已解决。
 
 ## ERP 影响（无影响时写明依据）
 
