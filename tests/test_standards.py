@@ -272,3 +272,6 @@ class StandardsTest(unittest.TestCase):
         git("update-index", "--cacheinfo", f"160000,{second},{DOCS}")
         standards.sync("pinned")
         self.assertEqual(git("rev-parse", "HEAD", cwd=self.docs), second)
+        git("update-index", "--cacheinfo", f"160000,{self.first},{DOCS}")
+        standards.sync("pinned")
+        self.assertEqual(git("rev-parse", "HEAD", cwd=self.docs), self.first)

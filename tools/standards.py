@@ -134,9 +134,13 @@ def check_checkout(pin: str) -> bool:
             raise RuntimeError(f"Restore the docs origin to {URL}.")
         head = git(repo, "rev-parse", "HEAD")
         if head != pin and git(repo, "rev-list", "-1", f"{MAIN}..HEAD"):
-            raise RuntimeError(
-                "Save local docs commits on a branch, then check out the pin."
-            )
+            # Fetching a newer pin by SHA leaves origin/main stale. Refresh
+            # before treating it as unpublished work on the return trip.
+            git(repo, "fetch", "--no-tags", "origin", f"refs/heads/main:{MAIN}")
+            if git(repo, "rev-list", "-1", f"{MAIN}..HEAD"):
+                raise RuntimeError(
+                    "Save local docs commits on a branch, then check out the pin."
+                )
     return populated
 
 
