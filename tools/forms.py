@@ -5,12 +5,20 @@ import re
 import tomllib
 from pathlib import Path
 
-SOURCES = Path("docs/文档模板")
+if __package__:
+    from .standards import DOCS
+    from .standards import check_layout
+else:
+    from standards import DOCS
+    from standards import check_layout
+
+SOURCES = DOCS / "文档模板"
 TARGET = Path(".github")
 NOTICE = "<!-- Adapted from Unifyx docs (Apache-2.0). Edit tools/forms.py and run make forms. -->"
 
 
 def render() -> dict[Path, str]:
+    check_layout()
     forms = {}
     with Path("unifyx.toml").open("rb") as stream:
         profile = tomllib.load(stream)["profile"]
