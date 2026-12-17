@@ -60,9 +60,9 @@ class QualityTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Invalid profile"):
             validate(dict(CONFIG, profile="../sample"), files)
 
-    def test_agent_directories_only_accept_scoped_markdown(self):
+    def test_agent_directories_require_scoped_entry_points(self):
         valid = {
-            ".agents/skills/brief/SKILL.md",
+            ".agents/skills/unifyx-brief/SKILL.md",
             ".claude/skills/start/SKILL.md",
             ".claude/agents/reviewer.md",
             ".claude/rules/quality.md",
