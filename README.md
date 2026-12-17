@@ -40,9 +40,9 @@ make check
 
 ## 模板开发人员
 
-| 开发者 | 角色 | 主要贡献 |
-| --- | --- | --- |
-| [@Pineapple274](https://github.com/Pineapple274) | 项目负责人、开发者 | 定义业务边界、设计 ERP 模块与验收规则、负责评审与发布 |
-| [OpenAI Codex (@codex)](https://github.com/codex) | AI 协作开发者 | 实现模板集成、出库与冲销示例、契约测试和交付文档 |
+| 开发者 |
+| --- |
+| [@Pineapple274](https://github.com/Pineapple274) |
+| [OpenAI Codex (@codex)](https://github.com/codex) |
 
 [贡献指南](CONTRIBUTING.md) · [Agent 指南](docs/agents.md) · [协作署名](CONTRIBUTING.md#协作开发者) · [安全报告](SECURITY.md) · [Apache-2.0](LICENSE)
