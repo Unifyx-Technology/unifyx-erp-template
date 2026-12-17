@@ -38,4 +38,11 @@ make check
 
 [出库并发测试](erp/README.md#出库与冲销的影响范围)验证两张各需 3 件的出库单竞争 5 件库存时仅一单成功。冲销后重试同一请求应返回原回执，库存保持 5 件。规范更新见[维护说明](CONTRIBUTING.md#规范更新)。
 
-[贡献指南](CONTRIBUTING.md) · [Agent 指南](docs/agents.md) · [协作开发者](CONTRIBUTING.md#协作开发者) · [安全报告](SECURITY.md) · [Apache-2.0](LICENSE)
+## 模板开发人员
+
+| 开发者 | 角色 | 主要贡献 |
+| --- | --- | --- |
+| [@Pineapple274](https://github.com/Pineapple274) | 项目负责人、开发者 | 定义业务边界、设计 ERP 模块与验收规则、负责评审与发布 |
+| [OpenAI Codex (@codex)](https://github.com/codex) | AI 协作开发者 | 实现模板集成、出库与冲销示例、契约测试和交付文档 |
+
+[贡献指南](CONTRIBUTING.md) · [Agent 指南](docs/agents.md) · [协作署名](CONTRIBUTING.md#协作开发者) · [安全报告](SECURITY.md) · [Apache-2.0](LICENSE)
