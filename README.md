@@ -15,6 +15,7 @@
 | [erp/](erp/README.md) | [行业约束](erp/AGENTS.md)与可执行的[出库契约](erp/tests/test_shipment.py) |
 | [docs/](docs/README.md) | [需求](docs/spec.md)、[架构](docs/architecture.md)、[交付](docs/delivery.md)与只读的[公司规范](docs/unifyx-docs) |
 | [AGENTS.md](AGENTS.md) | [客户端入口](docs/agents.md)、[任务单](examples/task.toml)与[提示示例](prompts/README.md) |
+| [.agents/skills/](.agents/skills/) · [.codex/](.codex/) | [共享技能](.agents/skills/unifyx-brief/SKILL.md)、[Codex 审阅](docs/agents.md#codex-审阅)与手动检查 |
 | [tools/](tools/) · [tests/](tests/) | 工程工具及其回归测试 |
 
 ## 快速开始
