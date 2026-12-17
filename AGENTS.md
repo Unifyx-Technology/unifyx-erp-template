@@ -4,7 +4,7 @@
 
 | 要确认什么 | 从哪里查 |
 | --- | --- |
-| 业务目标、关键路径和恢复方式 | [项目文档](docs/README.md)、[架构与验收](docs/architecture.md)，再对照组件入口和测试 |
+| 业务目标、关键路径和恢复方式 | [需求规格](docs/spec.md)、[架构与验收](docs/architecture.md)与[交付记录](docs/delivery.md)，再对照组件入口和测试 |
 | 公司要求、语言规则 | [研发与交付规范](docs/unifyx-docs/公司研发与交付规范.md)、[编码规范](docs/unifyx-docs/编码规范) |
 | 命名、分支、评审与发布 | [贡献指南](CONTRIBUTING.md) |
 | 第一次接手或只想了解项目 | [Agent 使用指南](docs/agents.md)。只读梳理，注明结论对应的路径和未知项，不执行初始化或修改 |
@@ -18,7 +18,7 @@
 
 ## 代码地图与命令
 
-所有命令在仓库根运行。CI 使用 [.python-version](.python-version) 与 [requirements-dev.txt](requirements-dev.txt)。先审阅工具，再用 `make setup` 初始化。执行项目代码前核对组件命令和安装步骤。
+所有命令在仓库根运行。CI 使用 [.python-version](.python-version) 与 [requirements-dev.txt](requirements-dev.txt)。先审阅 [Makefile](Makefile)，获准后用 `make help` 离线查阅命令。核对组件命令和安装步骤后用 `make setup` 初始化。修改入口时同步更新 README 和指令速查。
 
 | 场景 | 路径和命令 |
 | --- | --- |
