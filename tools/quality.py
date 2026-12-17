@@ -10,15 +10,17 @@ from pathlib import Path
 from pathlib import PurePosixPath
 
 from tools.scope import sensitive
+from tools.standards import DOCS
 
 STEPS = ("lint", "build", "test")
 SCAFFOLD = {
     ".github",
     ".githooks",
+    ".agents",
+    ".claude",
     "tools",
     "tests",
     "examples",
-    "guide",
     ".editorconfig",
     ".gitattributes",
     ".gitignore",
@@ -30,7 +32,7 @@ SCAFFOLD = {
     "requirements-dev.txt",
     "pyproject.toml",
     "unifyx.toml",
-    "docs",
+    str(DOCS.parent),
 }
 
 
@@ -95,7 +97,15 @@ def validate(config: dict, paths: set[str]) -> list[dict]:
     for path in sorted(paths):
         if sensitive(path):
             raise ValueError(f"Restricted path: {path!r}")
+        if path == str(DOCS.parent) or path.startswith(f"{DOCS}/"):
+            raise ValueError(f"Expected a single submodule at {DOCS}: {path!r}")
         first = path.split("/", 1)[0]
+        if first in {".agents", ".claude"} and not re.fullmatch(
+            r"\.(?:agents|claude)/skills/[a-z0-9-]+/SKILL\.md"
+            r"|\.claude/(?:rules|agents)/[a-z0-9-]+\.md",
+            path,
+        ):
+            raise ValueError(f"Unexpected agent configuration: {path!r}")
         if first in allowed or ("/" not in path and path.endswith(".md")):
             continue
         if not any(PurePosixPath(path).is_relative_to(root) for root in roots):
@@ -113,8 +123,11 @@ def run(step: str) -> None:
     components = validate(config, paths)
     if step == "lint":
         subprocess.run([sys.executable, "tools/forms.py"], check=True)
-        if Path("LICENSE").read_bytes() != Path("docs/LICENSE").read_bytes():
-            raise ValueError("Review the license change against docs/LICENSE")
+        license_path = DOCS / "LICENSE"
+        if Path("LICENSE").read_bytes() != license_path.read_bytes():
+            raise ValueError(
+                f"Review the license change against {license_path}"
+            )
     profile = config["profile"]
     if profile != "base":
         if step == "build":

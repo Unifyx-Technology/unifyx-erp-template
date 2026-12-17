@@ -12,6 +12,8 @@ from unittest.mock import patch
 
 from tools import standards
 
+DOCS = "docs/unifyx-docs"
+
 
 def git(*args: str, cwd: Path = Path(".")) -> str:
     return subprocess.run(
@@ -44,7 +46,7 @@ class StandardsTest(unittest.TestCase):
         self.output = self.enterContext(redirect_stdout(io.StringIO()))
         self.upstream = root / "upstream"
         self.project = root / "project"
-        self.docs = self.project / "docs"
+        self.docs = self.project / DOCS
         for path in (self.upstream, self.project):
             git("init", "-b", "main", str(path), cwd=root)
         self.enterContext(chdir(self.project))
@@ -53,14 +55,19 @@ class StandardsTest(unittest.TestCase):
         self.modules = Path(".gitmodules")
         self.modules.write_text(
             '[submodule "docs"]\n'
-            f"  path = docs\n  url = {self.upstream}\n  branch = main\n",
+            f"  path = {DOCS}\n  url = {self.upstream}\n  branch = main\n",
             encoding="utf-8",
         )
         git("add", ".gitmodules")
         git("commit", "-m", "Template")
 
     def pin(self) -> None:
-        git("update-index", "--add", "--cacheinfo", f"160000,{self.first},docs")
+        git(
+            "update-index",
+            "--add",
+            "--cacheinfo",
+            f"160000,{self.first},{DOCS}",
+        )
         git("commit", "-m", "Pin")
 
     def test_clone_preview_and_restore_index(self) -> None:
@@ -68,16 +75,23 @@ class StandardsTest(unittest.TestCase):
         second = commit(self.upstream, "Second")
         standards.sync("init")
         self.assertEqual(git("rev-parse", "HEAD", cwd=self.docs), self.first)
+        self.assertEqual(
+            git("rev-parse", "--absolute-git-dir", cwd=self.docs),
+            str(self.project / ".git/modules/docs"),
+        )
+        draft = self.docs.parent / "README.md"
+        draft.write_text("local")
         parent = git("rev-parse", "HEAD")
         standards.sync("latest")
         self.assertEqual(git("rev-parse", "HEAD", cwd=self.docs), second)
-        self.assertEqual(git("rev-parse", ":docs"), self.first)
+        self.assertEqual(git("rev-parse", f":{DOCS}"), self.first)
         self.assertIn(f"{self.first} -> {second}", self.output.getvalue())
         self.assertIn("Review", self.output.getvalue())
         standards.sync("pinned")
-        self.assertEqual(git("status", "--porcelain"), "")
+        self.assertEqual(git("status", "--porcelain"), "?? docs/README.md")
+        self.assertEqual(draft.read_text(), "local")
         standards.sync("latest")
-        git("add", "docs")
+        git("add", DOCS)
         commit(self.upstream, "Third")
         standards.sync("latest")
         standards.sync("pinned")
@@ -88,14 +102,25 @@ class StandardsTest(unittest.TestCase):
         for action in ("latest", "pinned"):
             with self.assertRaisesRegex(RuntimeError, "init first"):
                 standards.sync(action)
+        self.docs.parent.mkdir()
+        readme = self.docs.parent / "README.md"
+        readme.write_text("project")
+        git("add", "docs/README.md")
+        git("commit", "-m", "Project docs without the gitlink")
         self.modules.write_text(self.modules.read_text() + "# Keep\n")
-        Path("extra").write_text("preserve")
-        git("add", "extra")
+        readme.write_text("draft")
+        Path("docs/extra").write_text("preserve")
+        git("add", "docs/extra")
         standards.sync("init")
-        self.assertEqual(git("rev-parse", ":docs"), self.first)
+        self.assertEqual(git("rev-parse", f":{DOCS}"), self.first)
         self.assertEqual(git("rev-parse", "HEAD", cwd=self.docs), self.first)
-        self.assertEqual(git("diff", "--cached", "--name-only"), "docs\nextra")
-        self.assertEqual(git("diff", "--name-only"), ".gitmodules")
+        self.assertEqual(
+            git("diff", "--cached", "--name-only"), f"docs/extra\n{DOCS}"
+        )
+        self.assertEqual(readme.read_text(), "draft")
+        self.assertEqual(
+            git("diff", "--name-only"), ".gitmodules\ndocs/README.md"
+        )
         self.assertIn("commit", self.output.getvalue())
 
     def test_local_changes_and_commits_are_preserved(self) -> None:
@@ -116,12 +141,12 @@ class StandardsTest(unittest.TestCase):
             standards.sync("pinned")
 
     def test_unmanaged_docs_is_untouched(self) -> None:
-        self.docs.mkdir()
+        self.docs.mkdir(parents=True)
         (self.docs / "notes").write_text("draft")
         with self.assertRaisesRegex(RuntimeError, "existing docs"):
             standards.sync("init")
         self.assertEqual((self.docs / "notes").read_text(), "draft")
-        self.assertEqual(git("ls-files", "docs"), "")
+        self.assertEqual(git("ls-files", DOCS), "")
 
     def test_untrusted_configuration_is_rejected(self) -> None:
         for key in ("url", "branch", "path"):
@@ -147,7 +172,7 @@ class StandardsTest(unittest.TestCase):
         git("config", "url.unexpected.insteadOf", str(self.upstream))
         with self.assertRaisesRegex(RuntimeError, "URL rewriting"):
             standards.sync("init")
-        self.assertEqual(git("ls-files", "docs"), "")
+        self.assertEqual(git("ls-files", DOCS), "")
 
     def test_protect_ignored_files(self) -> None:
         self.pin()
@@ -162,28 +187,113 @@ class StandardsTest(unittest.TestCase):
         self.assertEqual((self.docs / "draft").read_text(), "my notes")
 
     def test_reject_duplicate_path(self) -> None:
-        git("config", "-f", ".gitmodules", "submodule.other.path", "docs")
-        with self.assertRaisesRegex(RuntimeError, "duplicate"):
-            standards.sync("init")
-        self.assertFalse(self.docs.exists())
+        for path in ("docs", DOCS):
+            git("config", "-f", ".gitmodules", "submodule.other.path", path)
+            with self.assertRaisesRegex(RuntimeError, "duplicate"):
+                standards.sync("init")
+            self.assertFalse(self.docs.exists())
 
     def test_reject_symlink(self) -> None:
+        self.docs.parent.mkdir()
         self.docs.symlink_to(self.upstream, target_is_directory=True)
         with self.assertRaisesRegex(RuntimeError, "symlink"):
             standards.sync("init")
         self.assertTrue(self.docs.is_symlink())
+
+    def test_reject_parent_symlink_before_staging(self) -> None:
+        self.docs.parent.symlink_to(self.upstream, target_is_directory=True)
+        with self.assertRaisesRegex(RuntimeError, "symlink"):
+            standards.sync("init")
+        self.assertFalse(self.docs.exists())
+        self.assertEqual(git("diff", "--cached", "--name-only"), "")
+
+    def test_reject_legacy_checkout_before_staging(self) -> None:
+        git("init", "-b", "main", "docs")
+        commit(self.docs.parent, "Local")
+        with self.assertRaisesRegex(RuntimeError, "docs/.git"):
+            standards.sync("init")
+        self.assertFalse(self.docs.exists())
+        self.assertEqual(git("diff", "--cached", "--name-only"), "")
+
+    def test_reject_legacy_parent_gitlink(self) -> None:
+        git("update-index", "--add", "--cacheinfo", f"160000,{self.first},docs")
+        with self.assertRaisesRegex(RuntimeError, "index entry at docs"):
+            standards.sync("init")
+        self.assertEqual(git("rev-parse", ":docs"), self.first)
+        self.assertFalse(self.docs.exists())
+
+    def test_do_not_reassign_another_worktree(self) -> None:
+        self.pin()
+        standards.sync("init")
+        backup = self.docs.parent / "backup"
+        self.docs.rename(backup)
+        git(
+            "config",
+            "-f",
+            ".git/modules/docs/config",
+            "core.worktree",
+            str(backup),
+        )
+        with self.assertRaisesRegex(RuntimeError, "worktree"):
+            standards.sync("init")
+        self.assertEqual(
+            git("rev-parse", "--show-toplevel", cwd=backup), str(backup)
+        )
+        self.assertFalse(self.docs.exists())
+
+    def test_reinitialize_deactivated_submodule(self) -> None:
+        self.pin()
+        standards.sync("init")
+        git("submodule", "deinit", "--", DOCS)
+        standards.sync("init")
+        self.assertEqual(git("rev-parse", "HEAD", cwd=self.docs), self.first)
+
+    def test_reject_tracked_files_even_if_worktree_is_empty(self) -> None:
+        self.docs.mkdir(parents=True)
+        guide = self.docs / "guide.md"
+        guide.write_text("project")
+        git("add", DOCS)
+        guide.rename(self.docs.parent / "guide.md")
+        with self.assertRaisesRegex(RuntimeError, "ordinary files"):
+            standards.sync("init")
+        self.assertEqual(git("show", f":{DOCS}/guide.md"), "project")
 
     def test_reject_staged_deletion(self) -> None:
         self.pin()
         git("read-tree", "HEAD^")
         with self.assertRaisesRegex(RuntimeError, "staged deletion"):
             standards.sync("init")
-        self.assertEqual(git("ls-files", "docs"), "")
+        self.assertEqual(git("ls-files", DOCS), "")
 
     def test_restore_new_pin_absent_locally(self) -> None:
         self.pin()
         standards.sync("init")
         second = commit(self.upstream, "Second")
-        git("update-index", "--cacheinfo", f"160000,{second},docs")
+        git("update-index", "--cacheinfo", f"160000,{second},{DOCS}")
         standards.sync("pinned")
         self.assertEqual(git("rev-parse", "HEAD", cwd=self.docs), second)
+        git("update-index", "--cacheinfo", f"160000,{self.first},{DOCS}")
+        standards.sync("pinned")
+        self.assertEqual(git("rev-parse", "HEAD", cwd=self.docs), self.first)
+
+    def test_bootstrap_uses_published_snapshot_and_does_not_downgrade(self):
+        git("switch", "-c", "feat/candidate", cwd=self.upstream)
+        candidate = commit(self.upstream, "Candidate")
+        git("switch", "main", cwd=self.upstream)
+        git(
+            "config", "-f", ".gitmodules", "submodule.docs.bootstrap", candidate
+        )
+        standards.sync("init")
+        self.assertEqual(git("rev-parse", f":{DOCS}"), candidate)
+        standards.sync("latest")
+        self.assertEqual(git("rev-parse", "HEAD", cwd=self.docs), candidate)
+        git("merge", "--ff-only", candidate, cwd=self.upstream)
+        future = commit(self.upstream, "Next")
+        standards.sync("latest")
+        self.assertEqual(git("rev-parse", "HEAD", cwd=self.docs), future)
+
+    def test_invalid_bootstrap_never_stages_a_pointer(self):
+        git("config", "-f", ".gitmodules", "submodule.docs.bootstrap", "main")
+        with self.assertRaisesRegex(RuntimeError, "bootstrap"):
+            standards.sync("init")
+        self.assertEqual(git("ls-files", DOCS), "")
