@@ -277,7 +277,7 @@ class StandardsTest(unittest.TestCase):
         self.assertEqual(git("rev-parse", "HEAD", cwd=self.docs), self.first)
 
     def test_bootstrap_uses_published_snapshot_and_does_not_downgrade(self):
-        git("switch", "-c", "feat/candidate", cwd=self.upstream)
+        git("switch", "-c", "1.0.1", cwd=self.upstream)
         candidate = commit(self.upstream, "Candidate")
         git("switch", "main", cwd=self.upstream)
         git(
