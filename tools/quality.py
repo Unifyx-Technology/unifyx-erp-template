@@ -36,25 +36,15 @@ SCAFFOLD = {
 }
 
 
-def validate(config: dict, paths: set[str]) -> list[dict]:
-    """A template check alone must never turn an unregistered app green."""
-    allowed = SCAFFOLD.copy()
+def registry(config: dict) -> list[dict]:
+    """Validate the registry without accessing the worktree or running checks."""
     profile = config.get("profile")
     if (
         not isinstance(profile, str)
         or not re.fullmatch("[a-z][a-z0-9-]*", profile)
-        or profile in allowed
+        or profile in SCAFFOLD
     ):
         raise ValueError("Invalid profile directory")
-    if profile != "base":
-        for file in ("AGENTS.md", "README.md", "CHECKLIST.md"):
-            if f"{profile}/{file}" not in paths:
-                raise ValueError(f"Profile contract missing: {profile}/{file}")
-        if not any(
-            re.fullmatch(rf"{profile}/tests/test_[^/]+\.py", p) for p in paths
-        ):
-            raise ValueError(f"Missing contract tests for {profile}")
-        allowed.add(profile)
     components = config.get("component", [])
     if config.get("mode") == "project":
         if not components or not isinstance(components, list):
@@ -78,7 +68,10 @@ def validate(config: dict, paths: set[str]) -> list[dict]:
             or str(name) != root
             or ".." in name.parts
             or "\\" in root
-            or name.parts[0] in allowed
+            or not root.isprintable()
+            or sensitive(root)
+            or name.parts[0] in SCAFFOLD
+            or (profile != "base" and name.parts[0] == profile)
             or any(
                 name.is_relative_to(r) or r.is_relative_to(name) for r in roots
             )
@@ -94,6 +87,34 @@ def validate(config: dict, paths: set[str]) -> list[dict]:
                 or args[0] in {"true", "echo", ":"}
             ):
                 raise ValueError(f"{root}: specify real {step} argv")
+    names = {item["path"] for item in components}
+    for item in components:
+        deps = item.get("depends_on", [])
+        if (
+            not isinstance(deps, list)
+            or not all(isinstance(d, str) and d in names for d in deps)
+            or item["path"] in deps
+            or len(deps) != len(set(deps))
+        ):
+            raise ValueError(f"{item['path']}: invalid depends_on")
+    return components
+
+
+def validate(config: dict, paths: set[str]) -> list[dict]:
+    """A template check alone must never turn an unregistered app green."""
+    components = registry(config)
+    roots = {PurePosixPath(item["path"]) for item in components}
+    allowed = SCAFFOLD.copy()
+    profile = config["profile"]
+    if profile != "base":
+        for file in ("AGENTS.md", "README.md", "CHECKLIST.md"):
+            if f"{profile}/{file}" not in paths:
+                raise ValueError(f"Profile contract missing: {profile}/{file}")
+        if not any(
+            re.fullmatch(rf"{profile}/tests/test_[^/]+\.py", p) for p in paths
+        ):
+            raise ValueError(f"Missing contract tests for {profile}")
+        allowed.add(profile)
     for path in sorted(paths):
         if sensitive(path):
             raise ValueError(f"Restricted path: {path!r}")

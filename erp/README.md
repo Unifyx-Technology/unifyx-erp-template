@@ -28,15 +28,39 @@
 
 迁移先扩展兼容字段，再分批回填并核对单据数、库存、分币种金额，最后切换读写。预演旧版应用回退和数据恢复。切换后如已有新单据，先停受影响的写入并保留增量，按演练方案恢复或补偿，核对通过再开放。
 
-## 运行与接入
+## 出库与冲销的影响范围
 
-在仓库根目录使用 Python 3.13 标准库运行出库契约。CI 版本沿用通用模板的 [Python 版本文件](../.python-version)。
+[ShipmentContract](tests/test_shipment.py) 每个用例都通过 [build_adapter](tests/reference.py) 新建 `MemoryAdapter`。公司 A、B 各有 5 件库存、草稿 D0、已审单 D1 和 D2。每单 3 件，单价 1999 分。金额只表示出库单净发生额。
 
-```sh
-python3 -m unittest discover -s erp/tests -v
+```mermaid
+flowchart TD
+    Request["Command 与 confirm 返回的确认号"] --> Execute["MemoryAdapter.execute"]
+    Execute -->|越权或确认不符| Deny["PermissionError，流水不变"]
+    Execute -->|ship| Ship["出库 −3 件，+5997 分"]
+    Execute -->|reverse| Reverse["冲销 +3 件，−5997 分"]
+    Ship --> Book["向本公司账簿追加 Entry"]
+    Reverse --> Book
+    Book --> View["snapshot 调用 _read 汇总单据状态、库存和金额"]
 ```
 
-[测试](tests/test_shipment.py)每次由 [build_adapter](tests/reference.py) 建立独立场景。公司 A、B 各有 5 件库存、草稿 D0、已审单 D1 和 D2。每单固定 3 件，按人民币分计价。金额表示出库单净发生额，未模拟总账。
+修改 `Entry` 的数量或金额时，沿写入和读取两条路径核对影响。冲销从原流水取反，`_read` 汇总全部已提交流水。只检查出库回执会漏掉冲销后的结存和净额。
+
+## 运行与接入
+
+在仓库根目录使用 [CI 指定的 Python](../.python-version) 运行以下三个用例，按顺序核对断言。
+
+```sh
+python3 -B -m unittest -v \
+  erp.tests.test_shipment.ShipmentContract.test_competing_orders_cannot_oversell \
+  erp.tests.test_shipment.ShipmentContract.test_reversal_preserves_original_and_reconciles \
+  erp.tests.test_shipment.ShipmentContract.test_read_write_and_replay_check_permissions
+```
+
+1. **AC-01 并发出库**。D1、D2 同时出库，仅一单成功，另一单仍为已审。此时只有一条流水，余 2 件，净额 5997 分。冲销成功单后，另一单可重试成功。
+2. **AC-02 整单冲销**。D1 出库再冲销，状态为 `reversed`，库存回到 5 件，净额为 0。原流水保留，反向流水的 `reverses` 指向原请求号。
+3. **拒绝越权**。A 公司读者或 B 公司操作员用原请求号重放 A 公司的出库操作，或换新请求号重试，均抛出 `PermissionError`。A 公司操作前后的快照相同。
+
+交接时在原 PR 按验收编号记录提交号、适配器、命令、结果和 CI 链接。接手人先核对代码版本和 `build_adapter` 返回的实现，再复跑相关用例，对照断言核实结果。用 `python3 -B -m unittest discover -s erp/tests -v` 复查完整出库契约。
 
 - **实测范围**包括跨公司隔离、读写和重放鉴权、确认缺失或内容变动、状态限制、同键冲突、双线程重试与抢库存、原单追溯和冲销、整数金额以及提交失败后无残留且可重试。
 - **接入产品**时替换工厂，保留用例断言。让 `snapshot` 读取实际结果，`execute` 调用真实用例，`confirm` 和 `fail_next_commit` 在隔离环境模拟独立确认和提交故障。将拒绝访问、业务冲突、提交失败分别映射到 `PermissionError`、`ValueError`、`OSError`。使用独立数据库连接验证并发。
