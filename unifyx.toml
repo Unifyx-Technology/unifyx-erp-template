@@ -6,6 +6,7 @@ profile = "base"
 #
 # [[component]]
 # path = "services/orders"
+# depends_on = []  # 无依赖。依赖另一组件时填写其登记路径，省略表示尚未确认。
 # lint = ["make", "lint"]
 # build = ["make", "build"]
 # test = ["make", "test"]
