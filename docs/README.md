@@ -1,5 +1,7 @@
 # 项目文档
 
+[需求规格](spec.md) → [架构与接入](architecture.md) → [交付记录](delivery.md) · [Agent 指南](agents.md) · [提示示例](../prompts/README.md)
+
 在这里维护项目说明、架构决策、接口约定和运行手册。首次接入时替换下表，正式审批与敏感材料留在授权系统中。本目录下只有 [unifyx-docs/](unifyx-docs) 是上游子模块，随项目提交记录版本。
 
 | 需要说清的事 | 项目填写 |

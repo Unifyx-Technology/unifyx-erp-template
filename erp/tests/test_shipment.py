@@ -134,6 +134,8 @@ class ShipmentContract(unittest.TestCase):
         self.assertEqual((reversal.quantity, reversal.cents), (3, -5997))
         self.assertEqual((view.stock, view.total_cents), (5, 0))
         self.assertEqual(view.states["D1"], "reversed")
+        self.assertEqual(self.submit(self.reverse), reversal)
+        self.assertEqual(self.view(), view)
         self.assertEqual(self.submit(self.ship), original)
         with self.assertRaises(ValueError):
             self.submit(replace(self.reverse, key="again"))

@@ -21,6 +21,7 @@ SCAFFOLD = {
     "tools",
     "tests",
     "examples",
+    "prompts",
     ".editorconfig",
     ".gitattributes",
     ".gitignore",
@@ -121,6 +122,13 @@ def validate(config: dict, paths: set[str]) -> list[dict]:
         if path == str(DOCS.parent) or path.startswith(f"{DOCS}/"):
             raise ValueError(f"Expected a single submodule at {DOCS}: {path!r}")
         first = path.split("/", 1)[0]
+        if first == "prompts" and (
+            not re.fullmatch(r"prompts/(?:[\w-]+/)*[\w-][\w -]*\.md", path)
+            or sensitive(path.removesuffix(".md"))
+            or Path(path).is_symlink()
+            or os.access(path, os.X_OK)
+        ):
+            raise ValueError(f"Expected plain Markdown in prompts: {path!r}")
         if first in {".agents", ".claude"} and not re.fullmatch(
             r"\.(?:agents|claude)/skills/[a-z0-9-]+/SKILL\.md"
             r"|\.claude/(?:rules|agents)/[a-z0-9-]+\.md",
