@@ -79,3 +79,42 @@ class QualityTest(unittest.TestCase):
                 check=True,
                 timeout=600,
             )
+
+    def test_agent_directories_only_accept_scoped_markdown(self):
+        valid = {
+            ".agents/skills/brief/SKILL.md",
+            ".claude/skills/start/SKILL.md",
+            ".claude/agents/reviewer.md",
+            ".claude/rules/quality.md",
+        }
+        self.assertEqual([], validate(CONFIG, valid))
+        for other in (
+            ".claude/settings.local.json",
+            ".claude/agents/run.py",
+            ".agents/skills/brief/command.sh",
+            ".agents/skills/brief/.env",
+        ):
+            with self.subTest(other=other), self.assertRaises(ValueError):
+                validate(CONFIG, {other})
+
+    def test_agent_entry_points_and_review_permissions(self):
+        from pathlib import Path
+
+        for client in ("GEMINI.md", "CLAUDE.md"):
+            self.assertIn(
+                Path(client).read_text().splitlines()[0],
+                ("@AGENTS.md", "@./AGENTS.md"),
+            )
+        for root, name in (
+            (".claude", "unifyx-start"),
+            (".agents", "unifyx-brief"),
+        ):
+            path = Path(root, "skills", name, "SKILL.md")
+            meta, body = path.read_text().split("\n---\n", 1)
+            self.assertIn(f"name: {name}", meta.splitlines())
+            self.assertIn("docs/agents.md", body)
+            self.assertIn("AGENTS.md", body)
+        reviewer = Path(".claude/agents/unifyx-reviewer.md").read_text()
+        self.assertIn(
+            "tools: Read, Grep, Glob", reviewer.split("\n---\n")[0].splitlines()
+        )

@@ -1,10 +1,12 @@
-# Unifyx 通用工程模板
+# Unifyx 工程模板
 
-用于网站、移动端、服务、数据任务和 AI 应用。先交付一条可验收的用户流程，再按需要拆分组件。应用语言和部署方式由项目选择。
+为 Web、移动端、服务、数据处理和 AI 应用提供统一的项目结构、Agent 工作流程与交付检查。业务组件按需接入，技术栈由项目决定。
 
-## 开始使用
+[架构与验收](docs/architecture.md) · [Agent 指南](docs/agents.md) · [贡献指南](CONTRIBUTING.md) · [版本记录](https://github.com/Unifyx-Technology/unifyx-template/releases)
 
-点击 **Use this template** 创建项目，克隆后在根目录执行。需要 Git 2.42+、GNU Make、Python 3.13。
+## 快速开始
+
+使用 **Use this template** 创建仓库并克隆到本地。需要 Git 2.42+、GNU Make 和 Python 3.13。
 
 ```sh
 git switch -c chore/adopt-template
@@ -12,10 +14,12 @@ make setup
 make check
 ```
 
-1. 在 [项目文档](docs/README.md) 记录目标、关键路径和失败后的恢复方式。[架构指南](docs/architecture.md) 提供十类场景的验收示例。
-2. 在 [unifyx.toml](unifyx.toml) 切换到 `project`，为每个组件登记负责人和实际的 lint、build、test 入口。
-3. 将[任务单](examples/task.toml)复制到仓库外，按 [AGENTS.md](AGENTS.md) 限定 AI 的改动范围。短分支通过检查后发起 PR。
+在[项目文档](docs/README.md)中定义首条业务流程及验收条件。在 [unifyx.toml](unifyx.toml) 中启用 `project` 模式，登记负责人及各组件的检查命令。
 
-`docs/` 归项目使用，只有 `docs/unifyx-docs/` 是公司规范子模块。`make sync` 刷新本地规范，CI 使用提交中锁定的版本。
+## Agent 协作
 
-[协作与升级](CONTRIBUTING.md) · [安全报告](SECURITY.md) · [设计参考](docs/references.md) · [Apache-2.0](LICENSE)
+先读 [AGENTS.md](AGENTS.md)，再按[任务单](examples/task.toml)核对范围和验收条件。Claude Code 可运行 `/unifyx-start`，Codex 可使用 `$unifyx-brief`。首次导读只查阅代码和规范。
+
+[项目文档](docs/README.md)由本仓库维护。[公司规范](docs/unifyx-docs)以 Git 子模块固定版本。更新与恢复方式见[维护说明](CONTRIBUTING.md#规范更新)。
+
+[协作开发者](CONTRIBUTING.md#协作开发者) · [安全报告](SECURITY.md) · [Apache-2.0](LICENSE)

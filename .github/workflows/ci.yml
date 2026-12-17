@@ -2,6 +2,7 @@ name: CI
 on:
   push:
     branches: ["**"]
+    tags: ["**"]
   pull_request:
     types: [opened, synchronize, reopened, edited, ready_for_review]
 
@@ -43,5 +44,8 @@ jobs:
             exit 1
           }
           python3 tools/standards.py init
+      - name: Check branch, commit, PR title or tag
+        if: matrix.check == 'lint'
+        run: python3 -IB docs/unifyx-docs/tools/naming.py ci
       - run: make deps
       - run: make ${{ matrix.check }}

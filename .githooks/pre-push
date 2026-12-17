@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+while read -r src sha dst old; do
+  case "$dst" in
+    refs/heads/main|refs/heads/master)
+      echo "主干必须通过 PR 合入。" >&2
+      exit 1 ;;
+    refs/heads/*)
+      [ "$src" = "(delete)" ] || python3 -IB docs/unifyx-docs/tools/naming.py branch "${dst#refs/heads/}" ;;
+    refs/tags/*)
+      [ "$src" = "$dst" ] || { echo "只允许推送同名的本地标签。" >&2; exit 1; }
+      python3 -IB docs/unifyx-docs/tools/naming.py tag-ref "${dst#refs/tags/}" ;;
+  esac
+done

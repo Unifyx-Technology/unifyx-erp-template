@@ -16,6 +16,8 @@ STEPS = ("lint", "build", "test")
 SCAFFOLD = {
     ".github",
     ".githooks",
+    ".agents",
+    ".claude",
     "tools",
     "tests",
     "examples",
@@ -98,6 +100,12 @@ def validate(config: dict, paths: set[str]) -> list[dict]:
         if path == str(DOCS.parent) or path.startswith(f"{DOCS}/"):
             raise ValueError(f"Expected a single submodule at {DOCS}: {path!r}")
         first = path.split("/", 1)[0]
+        if first in {".agents", ".claude"} and not re.fullmatch(
+            r"\.(?:agents|claude)/skills/[a-z0-9-]+/SKILL\.md"
+            r"|\.claude/(?:rules|agents)/[a-z0-9-]+\.md",
+            path,
+        ):
+            raise ValueError(f"Unexpected agent configuration: {path!r}")
         if first in allowed or ("/" not in path and path.endswith(".md")):
             continue
         if not any(PurePosixPath(path).is_relative_to(root) for root in roots):

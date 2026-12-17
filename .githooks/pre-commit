@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+branch=$(git symbolic-ref --quiet --short HEAD) || { echo "请先创建任务分支。" >&2; exit 1; }
+case "$branch" in
+  main|master) echo "主干禁止直接开发，请使用短分支和 PR。" >&2; exit 1 ;;
+esac
+exec python3 -IB docs/unifyx-docs/tools/naming.py branch "$branch"

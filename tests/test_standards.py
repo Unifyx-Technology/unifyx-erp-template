@@ -275,3 +275,25 @@ class StandardsTest(unittest.TestCase):
         git("update-index", "--cacheinfo", f"160000,{self.first},{DOCS}")
         standards.sync("pinned")
         self.assertEqual(git("rev-parse", "HEAD", cwd=self.docs), self.first)
+
+    def test_bootstrap_uses_published_snapshot_and_does_not_downgrade(self):
+        git("switch", "-c", "feat/candidate", cwd=self.upstream)
+        candidate = commit(self.upstream, "Candidate")
+        git("switch", "main", cwd=self.upstream)
+        git(
+            "config", "-f", ".gitmodules", "submodule.docs.bootstrap", candidate
+        )
+        standards.sync("init")
+        self.assertEqual(git("rev-parse", f":{DOCS}"), candidate)
+        standards.sync("latest")
+        self.assertEqual(git("rev-parse", "HEAD", cwd=self.docs), candidate)
+        git("merge", "--ff-only", candidate, cwd=self.upstream)
+        future = commit(self.upstream, "Next")
+        standards.sync("latest")
+        self.assertEqual(git("rev-parse", "HEAD", cwd=self.docs), future)
+
+    def test_invalid_bootstrap_never_stages_a_pointer(self):
+        git("config", "-f", ".gitmodules", "submodule.docs.bootstrap", "main")
+        with self.assertRaisesRegex(RuntimeError, "bootstrap"):
+            standards.sync("init")
+        self.assertEqual(git("ls-files", DOCS), "")
