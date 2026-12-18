@@ -1,15 +1,28 @@
 # Unifyx ERP 工程模板
 
-继承 [unifyx-template](https://github.com/Unifyx-Technology/unifyx-template)，为订单、采购、库存、财务和审批系统提供业务模块、数据迁移和产品测试入口。
+继承 [unifyx-template](https://github.com/Unifyx-Technology/unifyx-template)，统一 ERP 项目的 Docker 构建、业务验收与交付流程。语言、框架、数据库及部署架构由项目选择。
 
 [ERP 模块设计](erp/README.md) · [业务验收](erp/CHECKLIST.md) · [冲销示例](erp/delivery.md) · [贡献指南](CONTRIBUTING.md) · [版本记录](https://github.com/Unifyx-Technology/unifyx-template-erp/releases)
+
+## 快速开始
+
+选择 **Use this template** 建库。在仓库根目录用 Docker 和 Compose 插件构建并运行示例，无需在宿主机安装 Python 或启动数据库。
+
+```sh
+docker compose -f compose.yaml build
+docker compose -f compose.yaml up --no-deps --exit-code-from erp-contract erp-contract
+```
+
+预期运行 9 项合成出库测试，成功后退出。根 [Dockerfile](Dockerfile) 仅构建测试工具，[.dockerignore](.dockerignore) 限定输入。[Compose](compose.yaml) 中没有预设的业务服务、端口或数据库。
+
+[接入首个产品组件](docs/architecture.md#项目首次接入)时，为组件添加独立的 Dockerfile 和构建上下文，登记 Compose 服务与 [检查命令](unifyx.toml)。工程检查使用的 Python 与产品运行时相互独立。
 
 ## 目录与职责
 
 | 路径 | 维护内容 |
 | --- | --- |
 | [apps/](apps/README.md) | Web、移动、桌面和命令行应用 |
-| [services/](services/README.md) | [ERP 产品组件](services/erp/AGENTS.md)的[业务模块](services/erp/src/modules/README.md)、[迁移](services/erp/migrations/README.md)与[集成测试](services/erp/tests/README.md) |
+| [services/](services/README.md) | [ERP 组件示例](services/erp/AGENTS.md)中的[业务模块](services/erp/src/modules/README.md)、[迁移](services/erp/migrations/README.md)与[集成测试](services/erp/tests/README.md) |
 | [packages/](packages/README.md) | 共享库、设计系统和接口契约 |
 | [infra/](infra/README.md) | 部署定义、环境编排与运维配置 |
 | [erp/](erp/README.md) | [行业约束](erp/AGENTS.md)与可执行的[出库契约](erp/tests/test_shipment.py) |
@@ -18,24 +31,15 @@
 | [.agents/skills/](.agents/skills/) · [.codex/](.codex/) | [共享技能](.agents/skills/unifyx-brief/SKILL.md)、[Codex 审阅](docs/agents.md#codex-审阅)与手动检查 |
 | [tools/](tools/) · [tests/](tests/) | 工程工具及其回归测试 |
 
-## 快速开始
-
-选择 **Use this template** 创建仓库，克隆后在根目录使用 Git 2.42+、GNU Make 和 Python 3.13。以下以新项目的首个版本为例。
-
-```sh
-make help
-git switch -c 1.0.0
-make setup
-make check
-```
-
-当前为模板模式，仅验证工程基座和 ERP 内存契约。从一张业务单据开始，按模块化单体组织服务。保留 `profile = "erp"`，真实事务、权限和恢复流程需接入产品后验证。接入业务前在 [unifyx.toml](unifyx.toml) 启用 `project`，登记组件及检查命令，按[初始化与迁移](CONTRIBUTING.md#初始化与迁移)核对规范指针和分支保护。
-
 ## 指令速查
+
+使用 Git 2.42+、GNU Make 和 Python 3.13 运行完整仓库检查。在[版本分支](CONTRIBUTING.md#分支与提交)上按[初始化与迁移](CONTRIBUTING.md#初始化与迁移)配置工程工具。
 
 | 命令 | 用途 |
 | --- | --- |
 | `make help` 或 `make` | 离线查看全部命令及影响 |
+| `make contracts` | 构建并运行隔离的出库契约，仅需 Make 和 Docker Compose |
+| `make build` | 检查组件登记和 Compose 配置，构建契约与产品镜像 |
 | `make setup` | 初始化规范和虚拟环境，可能联网并暂存补建的规范指针 |
 | `make map EXAMPLE=1` | 查看[订单示例](docs/architecture.md#组件依赖与变更影响)的依赖图 |
 | `make impact EXAMPLE=1 FILE=packages/contracts/order.json` | 查询契约调用方。去掉 `EXAMPLE=1` 查询当前项目 |

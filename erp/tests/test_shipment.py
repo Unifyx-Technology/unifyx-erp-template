@@ -1,4 +1,4 @@
-"""用同一套出库契约检验参考实现及项目适配器。"""
+"""在内存参考实现上验证合成出库契约。"""
 
 import unittest
 from concurrent.futures import ThreadPoolExecutor

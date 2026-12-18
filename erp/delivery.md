@@ -14,6 +14,6 @@
 
 ## 把反馈变成回归用例
 
-若收到“超时后重试，库存多恢复了 3 件”的反馈，按[缺陷模板](../.github/ISSUE_TEMPLATE/bug-report.md)记录环境、制品、脱敏请求顺序及预期与实测差异，关联 AC-02。在隔离环境用失败用例复现，重放冲销请求 `req-2`，断言返回原回执且 `snapshot` 不变。修复后复跑用例，将缺陷、修复提交与复验结果关联到[交付记录](../docs/delivery.md)。
+若收到“超时后重试，库存多恢复了 3 件”的反馈，按[缺陷模板](../.github/ISSUE_TEMPLATE/bug-report.md)记录环境、制品、脱敏请求顺序及预期与实测差异，关联 AC-02。在隔离环境用失败用例复现，重放冲销请求 `req-2`，断言返回原回执且库存、金额与流水不变。修复后复跑用例，将缺陷、修复提交与复验结果关联到[交付记录](../docs/delivery.md)。
 
-Agent 可在仓库根运行 `python3 -B -m unittest discover -s erp/tests -v`。[冲销用例](tests/test_shipment.py) `test_reversal_preserves_original_and_reconciles` 验证同号冲销重试返回原回执且快照不变，换号再次冲销被拒绝。[内存适配器](tests/reference.py) 直接重放命令，未模拟网络丢包，也未验证真实数据库和审批服务。联调、预发、业务验收与发布结果须分别取证。
+在仓库根目录运行 `make contracts`，通过 Docker 工具镜像复核 9 个合成用例。其中[冲销用例](tests/test_shipment.py) `test_reversal_preserves_original_and_reconciles` 验证同号冲销重试返回原回执且快照不变，换号再次冲销被拒绝。[内存适配器](tests/reference.py) 直接重放命令，未模拟网络丢包，也未验证真实数据库和审批服务。联调、预发、业务验收与发布结果须分别取证。

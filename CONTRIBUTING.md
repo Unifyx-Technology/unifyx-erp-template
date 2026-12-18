@@ -35,9 +35,15 @@ git status --short
 
 业务项目使用公司组织私有库。GitHub 模板生成的是独立快照。首次在版本分支运行 `make setup` 初始化工具和公司规范。若只有 `.gitmodules` 而缺失子模块指针，初始化会优先按 `.gitmodules` 中的 `submodule.docs.bootstrap` 恢复固定提交，没有该值时从官方主线恢复指针，并只暂存该路径。先检查 `git diff --cached --submodule=log`，再提交恢复项。新仓库单独配置 PR、必需检查和审批，平台设置不会随模板复制。
 
+### 从 2.x 升级到 3.x
+
+1. 准备 Docker 引擎和 Compose 插件。核对 `docker compose version`，在版本分支合并根构建文件、检查工具和 CI。Python 3.13 仅用于工程维护与参考示例，版本、依赖和 Ruff 配置移入 `tools/`。同步更新已有脚本的引用。
+2. 保留项目已有语言、框架和目录。在根 Compose 文件中合并 `erp-contract` 与产品构建服务，逐个核对 [Dockerfile、构建上下文与注册命令](docs/architecture.md#项目首次接入)。确认无人依赖旧入口后再切换构建流程。
+3. 运行 `make setup`、`make contracts` 与 `make check`，逐项核对业务镜像和测试。旧项目按需迁移。若构建或验证失败，恢复上一版构建配置、注册表、工具及工作流，复测后再发布。
+
 ### 升级 Agent 配置
 
-在版本分支同步检查器、测试与 `requirements-dev.txt`，用 `make deps` 安装固定版本依赖。保留项目已有技能，按[共享技能与配置规范](<docs/unifyx-docs/工程规范/Agent 协作.md#接入与迁移>)逐项合并根目录配置，检查同名技能和相对路径。通用模板的 Codex 文件和导读元数据在项目模式下可按需选用。
+在版本分支同步检查器、测试与 `tools/requirements-dev.txt`，用 `make deps` 安装固定版本依赖。保留项目已有技能，按[共享技能与配置规范](<docs/unifyx-docs/工程规范/Agent 协作.md#接入与迁移>)逐项合并根目录配置，检查同名技能和相对路径。通用模板的 Codex 文件和导读元数据在项目模式下可按需选用。
 
 运行 `make check`。CI 会读取配置并核验字段、资源和权限。另行审查脚本、命令与数据访问范围，在目标客户端按[验证步骤](docs/agents.md#客户端与验证)检查加载结果。升级失败时恢复原配置、检查器和配套依赖。
 

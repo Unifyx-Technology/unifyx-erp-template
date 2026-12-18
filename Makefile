@@ -4,7 +4,7 @@ RUFF = .venv/bin/ruff
 export PYTHONDONTWRITEBYTECODE := 1
 export PYTHONUTF8 := 1
 
-.PHONY: help setup deps check lint build test docs-init docs-latest docs-pinned sync follow-docs scope forms map impact
+.PHONY: help setup deps check lint build contracts test docs-init docs-latest docs-pinned sync follow-docs scope forms map impact
 help: ## 离线查看本页。直接运行 make 也只显示帮助
 	@awk -F ':.*## ' 'BEGIN { print "Unifyx 命令速查（仓库根目录）" } \
 		/^[a-z][a-z-]*:.*## / { printf "  make %-13s %s\n", $$1, $$2 } \
@@ -15,7 +15,7 @@ setup: docs-init deps ## 初始化规范及开发环境，可能联网、写入 
 
 deps: ## 创建或更新 .venv，安装依赖时可能联网
 	$(PYTHON) -m venv .venv
-	$(PY) -m pip install --disable-pip-version-check -r requirements-dev.txt
+	$(PY) -m pip install --disable-pip-version-check -r tools/requirements-dev.txt
 
 docs-init: ## 检出锁定的规范版本，可能联网并暂存补建的指针
 	$(PYTHON) tools/standards.py init
@@ -39,13 +39,18 @@ forms: ## 用当前规范覆盖两份 Issue 模板和一份 PR 模板
 check: lint build test ## 执行全部 lint、build、test 检查
 
 lint: ## 核对格式、静态规则、表单与组件登记
-	$(RUFF) format --check .
-	$(RUFF) check .
+	$(RUFF) format --check --config tools/pyproject.toml tools tests erp/tests
+	$(RUFF) check --config tools/pyproject.toml tools tests erp/tests
 	$(PY) -m tools.quality lint
 
-build: ## 编译模板工具和测试，执行已登记的构建
+build: ## 校验 Compose，构建工程契约镜像及已登记的产品镜像，可能联网
+	docker compose -f compose.yaml config --quiet
 	$(PY) -m compileall -q -f tools tests
 	$(PY) -m tools.quality build
+	docker compose -f compose.yaml build erp-contract
+
+contracts: ## 用 Docker 构建并运行合成契约，首次构建可能联网
+	docker compose -f compose.yaml up --build --no-deps --exit-code-from erp-contract erp-contract
 
 test: ## 运行模板、行业及已登记组件的测试
 	$(PY) -m unittest discover -s tests -v
@@ -64,4 +69,4 @@ map impact:
 		if [ -n "$$FILE" ]; then set -- "$$@" "--path=$$FILE"; fi; \
 		if [ -n "$$BASE" ]; then set -- "$$@" "--base=$$BASE"; fi; \
 	fi; \
-	"$(PYTHON)" -B -m tools.impact "$$@"
+	"$(PY)" -B -m tools.impact "$$@"

@@ -114,5 +114,5 @@ class MemoryAdapter:
 
 
 def build_adapter():
-    """项目接入时改为构造隔离测试环境中的产品适配器。"""
+    """创建内存示例。各产品在自己的测试框架中验证相同的业务约束。"""
     return MemoryAdapter()
