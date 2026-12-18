@@ -14,26 +14,43 @@
 
 ## 项目首次接入
 
-在 [unifyx.toml](../unifyx.toml) 启用项目模式。下面以具有 `Makefile` 的订单服务为例。替换负责人、台账与命令，行业项目保留原 `profile`。
+按业务事实、事务边界及交付方式选择架构。一个服务可以包含多个模块，也可以把应用、服务和共享包分开构建。`services/erp/` 提供可选的目录示例。单体、分布式部署和具体语言均由项目决定。
+
+### Docker 构建
+
+1. 在 `apps/`、`services/`、`packages/` 或 `infra/` 下建立组件。组件内遵循框架惯例，维护源码、测试、锁文件、`Dockerfile` 和 `.dockerignore`。选择适用的构建工具和运行镜像，限制构建上下文，排除凭据、环境文件、数据库和缓存。
+2. 在根 [compose.yaml](../compose.yaml) 的 `services` 中为组件登记构建目标。保留独立的 `erp-contract`。下例把订单服务的构建上下文指向组件目录。
+3. 在 [unifyx.toml](../unifyx.toml) 启用项目模式并登记同名目标。每条命令在组件目录执行。构建命令显式指定根 Compose 文件，最后一个参数选择服务。示例中的 lint 和 test 使用组件 Dockerfile 的同名阶段，须替换为实际检查。
+
+```yaml
+# compose.yaml 中的增量
+services:
+  orders:
+    build:
+      context: ./services/orders
+```
 
 ```toml
 mode = "project"
-profile = "base"
+profile = "erp"
 owner = "@org/orders-team"
 register = "Lark 项目台账条目标识"
 
 [[component]]
 path = "services/orders"
 depends_on = []
-lint = ["make", "lint"]
-build = ["make", "build"]
-test = ["make", "test"]
+lint = ["docker", "build", "--target", "lint", "."]
+build = ["docker", "compose", "-f", "../../compose.yaml", "build", "orders"]
+test = ["docker", "build", "--target", "test", "."]
 ```
 
-1. 在 `apps/`、`services/`、`packages/` 或 `infra/` 下按 `目录/组件` 登记每个组件。组件内遵循框架惯例，放置源码、测试、依赖清单和锁文件。仓库根用于工程工具，不能直接放置 `src/`、`package.json`、`go.work` 或 `Cargo.toml`。
-2. 按[语言规范](unifyx-docs/编码规范)配置格式检查、构建验证和回归测试，让空测试集报错。CI 固定工具版本、依赖和安装步骤。工程工具使用的 Python 不限制业务语言。
-3. 核对命令后在隔离环境运行 `make check`。每条命令按参数数组在组件目录执行，限时 600 秒。分别验证格式、构建和测试错误能使对应检查失败，恢复后重跑。更新 [AGENTS.md](../AGENTS.md) 的代码地图与验证入口。
-4. 用[任务单](../examples/task.toml)限定当次授权。组件登记和文件类型检查只能确认结构，评审时还需确认工具目录未混入产品代码、检查命令有效且用例覆盖实际风险。
+Compose 服务可仅用于生成静态文件、共享包或其他构建制品。构建目标与常驻进程分别设计。跨组件输入按需使用 [additional_contexts](https://docs.docker.com/reference/compose-file/build/#additional_contexts)，在注册表同步登记依赖。共享包无需监听端口。
+
+### 验证与交付
+
+- 快速验证用 `docker compose -f compose.yaml build`。单独运行 `make contracts` 核对[出库示例](../erp/README.md#运行与接入)。根镜像只包含参考实现及合成测试，运行时使用非特权用户、只读文件系统且禁用网络。
+- 完整工程检查先运行 `make setup`，再用 `make check` 检查登记、配置并调用各组件命令。单条组件命令限时 600 秒。各组件按[语言规范](unifyx-docs/编码规范)验证格式、实际构建和回归测试，确保无测试或检查失败时返回非零退出码。
+- 对照[任务单](../examples/task.toml)复核依赖、镜像来源、写入范围、运行权限与回退方式。真实数据库事务、并发、身份与审批使用隔离产品环境验证。按验收编号记录交付证据并更新 [Agent 入口](../AGENTS.md)。
 
 [结构检查](../tools/layout.py)要求保留公共入口。`docs/` 接受 Markdown、图表、常用图片和 PDF，`examples/` 接受 Markdown、TOML、JSON 和 YAML，`prompts/` 只放 Markdown。规范子模块单独维护。
 
@@ -66,6 +83,6 @@ make impact EXAMPLE=1 FILE=packages/contracts/order.json
 
 图来自声明，无法自动发现动态路由、共享表、消息订阅或仓外调用。对照源码、接口清单和目标环境复核，依赖变化与代码一同提交。影响分析用于确定优先复测的路径，所有变更仍须核对授权范围并运行 `make check`。
 
-## 如何增加行业模板
+## 继承与维护
 
-从通用模板派生，保留共同的 Git 祖先。将 `profile` 设为同名目录，名称以小写字母开头，仅含小写字母、数字或连字符。目录内提供 `README.md`、`AGENTS.md`、`CHECKLIST.md` 和 `tests/test_*.py`。行业目录仅放 Markdown 和 `tests/` 下的 Python 契约测试，产品实现按通用组件结构登记。运行 `make forms` 更新 Issue 与 PR 模板，再用 `make check` 验证通用检查和行业契约。行业规则只能增加约束。
+通用模板提供组件登记、分支与 PR 检查。本模板增加 Docker 构建与 ERP 行业约束。工程工具配置集中在 [tools/](../tools/)，静态检查只覆盖工具和参考测试。实际组件按登记命令检查。更新通用模板时按[继承和升级](../CONTRIBUTING.md#继承和升级)核对增量和业务入口。

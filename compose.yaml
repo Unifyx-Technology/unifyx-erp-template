@@ -1,0 +1,11 @@
+# 仅运行合成契约。产品服务在此登记自己的构建上下文。
+services:
+  erp-contract:
+    build:
+      context: .
+      target: erp-contract
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true

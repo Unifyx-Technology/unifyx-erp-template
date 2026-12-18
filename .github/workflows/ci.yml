@@ -26,7 +26,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
-          python-version-file: .python-version
+          python-version-file: tools/.python-version
       - name: Verify a single PR per version
         if: github.event_name == 'pull_request' && matrix.check == 'lint'
         env:
@@ -69,3 +69,8 @@ jobs:
         run: python3 -IB docs/unifyx-docs/tools/naming.py ci
       - run: make deps
       - run: make ${{ matrix.check }}
+        env:
+          ERP_COMPOSE_TEST: "1"
+      - name: Run isolated ERP contract in Docker
+        if: matrix.check == 'build'
+        run: make contracts

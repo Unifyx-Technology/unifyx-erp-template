@@ -2,6 +2,10 @@
 
 先读 [README](README.md)、[unifyx.toml](unifyx.toml) 与任务。根据 `mode` 区分模板和业务项目。`profile` 非 `base` 时，读取同名目录下的 `AGENTS.md`、`README.md`、`CHECKLIST.md`。核对目标路径沿途的局部指令。行业和组件规则只能增加约束。
 
+## ERP 构建边界
+
+业务语言、框架、数据库和服务拆分以项目决策为准。`services/erp/` 仅为示例。禁止从工程工具或合成契约推断产品必须使用 Python。按 [Docker 接入](docs/architecture.md#项目首次接入)维护组件构建上下文和 [Compose 服务](compose.yaml)。根 [Dockerfile](Dockerfile) 仅验证合成契约，产品构建与测试独立取证。
+
 ## 代码地图
 
 | 任务 | 入口 |
@@ -24,6 +28,7 @@
 | 查看与初始化 | `make help` 离线查看命令。获准后用 `make setup` 初始化工具和规范 |
 | 查询影响 | `make map`、`make impact BASE=起点SHA` |
 | 复核范围 | `make scope TASK=../task.toml BASE=起点SHA` |
+| 合成出库验证 | `make contracts` 仅构建和运行隔离示例，不依赖宿主机 Python |
 | 定向回归示例 | `.venv/bin/python -m unittest discover -s tests -p test_scope.py -v` |
 | 全量验证 | `make check` 依次执行 `make lint`、`make build` 和 `make test` |
 | 更新生成表单 | `make forms`，核对并提交 Issue 与 PR 表单差异 |

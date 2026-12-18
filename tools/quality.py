@@ -10,6 +10,8 @@ from pathlib import Path
 from pathlib import PurePosixPath
 
 from tools.agent_files import check_agent_file
+from tools.erp_build import ROOT_FILES
+from tools.erp_build import check_builds
 from tools.layout import GUIDES
 from tools.layout import ROOTS
 from tools.layout import TEMPLATE_ENTRIES
@@ -35,12 +37,9 @@ SCAFFOLD = {
     ".gitattributes",
     ".gitignore",
     ".gitmodules",
-    ".python-version",
     "LICENSE",
     "NOTICE",
     "Makefile",
-    "requirements-dev.txt",
-    "pyproject.toml",
     "unifyx.toml",
     str(DOCS.parent),
 }
@@ -132,12 +131,14 @@ def validate(config: dict, paths: set[str]) -> list[dict]:
         for name in sorted(required | tests):
             check_entry(name, paths)
         reserved.add(profile)
+    if profile == "erp":
+        check_builds(components, paths)
     for path in sorted(paths):
         if sensitive(path):
             raise ValueError(f"Restricted path: {path!r}")
         if path == str(DOCS.parent) or path.startswith(f"{DOCS}/"):
             raise ValueError(f"Expected a single submodule at {DOCS}: {path!r}")
-        if path == str(DOCS):
+        if path == str(DOCS) or (profile == "erp" and path in ROOT_FILES):
             continue
         first = path.split("/", 1)[0]
         file = Path(path)
@@ -165,6 +166,11 @@ def validate(config: dict, paths: set[str]) -> list[dict]:
         root = "/".join(file.parts[:2])
         if root not in roots or len(file.parts) < 3:
             raise ValueError(f"{path!r} has no component in unifyx.toml")
+        if profile == "erp" and path in {
+            f"{root}/Dockerfile",
+            f"{root}/.dockerignore",
+        }:
+            continue
         if file.is_file() and not file.is_symlink():
             populated.add(root)
     if missing := roots - populated:
